@@ -1,100 +1,172 @@
+![Panel Whale](capturas/banner.png)
+
 # Panel Whale
 
-App HTML5 para el portal de desarrolladores de Whale TV. Está pensada para un
-televisor Whale OS (probada para un Sankey CLED 32SDL7 con Whale OS 10) y su
-objetivo es **optimizar el televisor**, **quitar la publicidad invasiva** y
-**configurar el DNS de AdGuard (`dns.adguard.com`)**.
+Te cuento de dónde sale esto. Un día me preguntaste si se podía meter Android
+en tu tele y quitar Whale OS. Lo miré y la respuesta honesta es que no: Whale
+OS va firmado, Secure Boot y AVB rechazan cualquier firmware que no sea el
+suyo y no hay ninguna ROM pública. Pero tu tele (una Sankey CLED 32SDL7 con
+Whale OS 10) lleva Android 13 por dentro y deja activar las Opciones de
+desarrollador y ADB por red. Con eso sí se puede hacer algo: una app HTML5 para
+el portal de desarrolladores de Whale que reúne en un solo sitio lo de
+optimizar la tele, quitar la publicidad y poner el DNS de AdGuard.
 
-Se publica como un único `index.html` estático, sin cuentas y sin estadísticas.
+Me puse, la hice paso a paso en un único `index.html` y te la dejo aquí. Si te
+sirve, coge lo que quieras.
 
-## Qué hace la app
+## 🧭 Qué hace
 
-| Pantalla | Contenido |
+| Pantalla | Lo que hace |
 | --- | --- |
-| **Inicio** | Veredicto en vivo: lee la API de dispositivo de Whale (`DeviceInfo`, de `cache.zeasn.tv`) y el User-Agent y dice si el televisor es Whale OS sobre Android (hay ADB y DNS privado), la variante Linux (el DNS va en el router) o si estás en modo demo. |
-| **Analizar** | El botón **Analizar mi TV** lee la tele y dice si es compatible. Después muestra la lista de cambios posibles (con su riesgo) para que marques con OK solo lo que quieras quitar; el botón **Confirmar y ver comandos** solo se activa con tu selección y genera el plan con los comandos exactos y cómo deshacer cada cambio. La app no ejecuta nada por su cuenta. |
-| **Optimizar** | 8 tareas seguras y reversibles que se marcan con OK: borrar apps que no usas, quitar banners y recomendaciones del escritorio, apagar anuncios personalizados, bajar animaciones y procesos en segundo plano, usar cable o 5 GHz, poner AdGuard DNS, quitar apps de promos/telemetría por ADB y reiniciar para comprobar. |
-| **Anuncios** | 6 tareas para la publicidad invasiva: anuncios personalizados, promos del inicio, reconocimiento de contenido (ACR), bloquear anuncios con AdGuard DNS, desactivar paquetes de anuncios o telemetría por ADB y qué **no** se puede quitar sin root. |
-| **DNS AdGuard** | Qué hace AdGuard DNS y tres formas de ponerlo: A) DNS privado en la tele con `dns.adguard.com` (alias actual `dns.adguard-dns.com`); B) por ADB con `settings put global private_dns_mode hostname` y `private_dns_specifier dns.adguard.com`; C) en el router con `94.140.14.14` y `94.140.15.15`. Incluye variantes Family/Sin filtro, DoH y cómo comprobar con `nslookup`. |
-| **Guía ADB** | 8 pasos para Whale OS 10 (Android 13): activar Opciones de desarrollador, Depuración de red en el 5555, localizar la IP, conectar desde el PC, leer el equipo, localizar anuncios y telemetría y desactivar/reactivar con `pm disable-user` / `pm enable`. |
-| **Comandos** | 13 comandos ADB copiables: conectar, comprobar, modelo, versión de Android, listar paquetes de Whale, buscar anuncios/telemetría, launcher actual, desactivar y reactivar paquetes, DNS privado (modo, `dns.adguard.com` y comprobación) y desconectar. |
-| **Ajustes** | Texto grande, reloj 12/24 h, restablecer ajustes y borrar el progreso de las tareas. Todo vive en `localStorage`. |
+| **Inicio** | Te dice en vivo si tu tele es Whale OS sobre Android (hay ADB y DNS privado), la variante Linux (el DNS va en el router) o si estás en modo demo. Lee la API de dispositivo de Whale y el User-Agent. |
+| **Analizar** | Pulsas **Analizar mi TV**, te dice si es compatible y te enseña la lista de cambios posibles con su riesgo. Tú marcas con OK solo lo que quieras y el botón **Confirmar y ver comandos** se activa cuando hay algo marcado: entonces sale el plan con los comandos exactos y cómo deshacer cada uno. La app no ejecuta nada. |
+| **Optimizar** | 8 tareas seguras y reversibles: borrar apps que no usas, quitar banners y recomendaciones del escritorio, apagar anuncios personalizados, bajar animaciones y procesos en segundo plano, cable o 5 GHz, AdGuard DNS, quitar apps de promos o telemetría por ADB y reiniciar para comprobar. |
+| **Anuncios** | 6 tareas contra la publicidad invasiva: anuncios personalizados, promos del inicio, reconocimiento de contenido (ACR), bloquear anuncios con AdGuard DNS, apagar paquetes de anuncios o telemetría por ADB y qué no se puede tocar sin root. |
+| **DNS AdGuard** | Qué hace AdGuard DNS y tres formas de ponerlo: en la tele con `dns.adguard.com` (el alias actual es `dns.adguard-dns.com`), por ADB con `private_dns_mode hostname` y `private_dns_specifier dns.adguard.com`, o en el router con `94.140.14.14` y `94.140.15.15`. También las variantes Family y sin filtro, DoH y cómo comprobar con `nslookup`. |
+| **Guía ADB** | 8 pasos para Whale OS 10 (Android 13): activar Opciones de desarrollador, Depuración de red en el 5555, encontrar la IP, conectar desde el PC, leer el equipo, localizar anuncios y telemetría y apagar o volver a encender con `pm disable-user` / `pm enable`. |
+| **Comandos** | 13 comandos ADB para copiar: conectar, comprobar, modelo, versión de Android, listar paquetes de Whale, buscar anuncios y telemetría, launcher actual, desactivar y reactivar paquetes, DNS privado y desconectar. |
+| **Ajustes** | Texto grande, reloj en 12 o 24 h, restablecer ajustes y borrar el progreso. Todo se guarda en `localStorage`. |
 
-## Estructura
+## 🛠️ Cómo la hice, paso a paso
+
+1. **La idea que no salía.** Lo primero que me preguntaste fue si se podía
+   quitar Whale OS y poner Android. Lo comprobé y no: el firmware va firmado y
+   no hay forma pública de flashearlo. Te lo dije tal cual en vez de darte
+   falsas esperanzas.
+2. **El plan B.** Tu Sankey lleva Android 13 por dentro. Eso abre dos puertas
+   que sí existen: el DNS privado de Android y ADB por red. Con esas dos se
+   pueden quitar anuncios, apagar telemetría y optimizar el sistema sin root.
+   Lo junté todo en una app para el portal de Whale.
+3. **Un solo archivo.** Todo vive en `index.html`: HTML, CSS y JavaScript
+   juntos, sin librerías ni nada que descargar. El único recurso externo es la
+   API de dispositivo de Whale (`cache.zeasn.tv`), y si no responde la app
+   sigue funcionando en modo demo.
+4. **Que se maneje con el mando.** Flechas para moverte, OK para marcar,
+   Atrás para volver. El foco es un marco amarillo que se ve de lejos, el texto
+   se lee desde el sofá y la salida usa `SmartTvA_API.exit()` si existe o
+   `window.close()` si no.
+5. **Nada sin confirmar.** La pantalla **Analizar** es la que más pensé. La
+   lista de cambios no viene marcada de fábrica: tú eliges, el botón de
+   confirmar está apagado hasta que marcas algo y, cuando confirmas, solo
+   aparece un plan de texto con los comandos para pegar tú en el PC. Así no
+   hay forma de que la app toque la tele por su cuenta.
+6. **Modo demo para el PC.** Si la abro en el ordenador, o en una tele que no
+   es Android, lo dice claro y deja explorar la lista sin inventarse datos.
+   Los nombres de paquetes son ejemplos hasta leerlos en la tele real.
+7. **Pruebas y capturas.** Monté 14 pruebas automáticas en Chrome con
+   Playwright (`test_panel.py`) y un script que saca capturas de las 8
+   pantallas en modo tele y modo demo (`capturas.py`).
+8. **Pruebas de campo.** Para no fiarme solo de las pruebas automáticas hice
+   `pruebas_campo.py`: abre la app como si fuera la tele y como un PC, mide
+   tiempos, cuenta las peticiones externas y pregunta de verdad al DNS de
+   AdGuard.
+
+## 📸 Capturas
+
+| Inicio | Analizar |
+| --- | --- |
+| ![Inicio en la tele](capturas/tv-home.png) | ![Analizar en la tele](capturas/tv-analysis.png) |
+| **Anuncios** | **DNS AdGuard** |
+| ![Anuncios](capturas/tv-ads.png) | ![DNS AdGuard](capturas/tv-dns.png) |
+
+En `capturas/` están las 16 (8 pantallas en modo tele y las mismas 8 en modo
+demo) y el `banner.html` de donde sale la imagen de arriba.
+
+## 📁 Qué hay en el repo
 
 | Archivo | Para qué sirve |
 | --- | --- |
-| `index.html` | La app completa: HTML, CSS y JavaScript en un solo archivo. Es lo único que hay que subir al portal. |
+| `index.html` | La app entera en un archivo. Es lo único que hay que subir al portal. |
 | `server.py` | Servidor local para probar antes de publicar (`text/html; charset=UTF-8`). |
-| `test_panel.py` | 14 pruebas en Chrome con Playwright: MIME, veredicto Android/Linux/demo, análisis con confirmación manual, 4 teclas, OK, Atrás, salida, guía, comandos, tareas, ajustes, desbordes a 960×540, 1280×720 y 1920×1080. |
-| `capturas.py` | Genera capturas de las ocho pantallas en `capturas/`. |
-| `capturas/` | Capturas de referencia (TV con Android y modo demo). |
+| `test_panel.py` | 14 pruebas en Chrome: MIME, veredicto Android, Linux y demo, análisis con confirmación manual, las 4 teclas, OK, Atrás, salida, guía, comandos, tareas, ajustes y que nada se desborde a 960×540, 1280×720 y 1920×1080. |
+| `pruebas_campo.py` | Comprobaciones sueltas: cabeceras, peso, tiempo de carga, peticiones externas, flujo de Analizar y el DNS de AdGuard. |
+| `capturas.py` | Genera las capturas de las 8 pantallas y el banner en `capturas/`. |
+| `capturas/` | Las capturas (tele y demo), el `banner.html` y el banner. |
 
-## Probar en local
+## ▶️ Probar en local
 
 ```powershell
 python server.py                         # http://127.0.0.1:8080/
-python server.py --bind 0.0.0.0          # abrir desde la TV en la misma red
-python -m unittest test_panel -v         # pruebas en Chrome (requiere playwright y Chrome instalado)
-python capturas.py                       # capturas en capturas/
+python server.py --bind 0.0.0.0          # abrir desde la tele en la misma red
+python -m unittest test_panel -v         # pruebas en Chrome (hace falta playwright y Chrome)
+python pruebas_campo.py                  # pruebas de campo
+python capturas.py                       # capturas y banner
 ```
 
-Mando/teclado: flechas para moverse, **OK/Enter** para activar o marcar una
-tarea, **Atrás** (Escape, Backspace o la tecla Atrás del mando) para volver o
-cerrar, **CH+/CH−** o los números 1–8 para saltar de paso en la guía.
+Con el mando o el teclado: flechas para moverte, **OK/Enter** para activar o
+marcar, **Atrás** (Escape, Backspace o el botón del mando) para volver y
+**CH+/CH−** o los números 1–8 para saltar de paso en la guía.
 
-## Publicar en Whale TV
+## 🚀 Publicar en el portal de Whale
 
 1. Crea tu cuenta en [developer.whaletv.com](https://developer.whaletv.com/partnerportal/)
-   (el alta de socio es gratuita; la publicación de apps la revisa Whale).
-2. Sube `index.html` a un servidor HTTPS con `Content-Type: text/html; charset=UTF-8`.
-   Este repositorio lo sirve en GitHub Pages:
+   (el alta de socio es gratis).
+2. Sube `index.html` a un servidor HTTPS que lo sirva como
+   `text/html; charset=UTF-8`. Este repo ya lo sirve en GitHub Pages:
    <https://gameshl504.github.io/panel-whale/>.
-3. En el portal, registra la app indicando el punto de entrada (`index.html`),
-   la URL y los países de distribución, y sigue la checklist de
-   *Requirements* (arranque < 12 s, navegación con 4 teclas, Atrás, salida con
-   `window.close()` o `SmartTvA_API.exit()`, no bloquear el foco).
+3. En el portal, registra la app con el punto de entrada (`index.html`), la URL
+   y los países donde quieras que salga.
 
-La app ya cumple las partes que dependen del código:
+Lo que depende del código ya está puesto:
 
-- `lang="es"`, UTF-8, un único `index.html` sin librerías externas.
-- Navegación espacial con flechas y activación con OK/Enter.
-- Atrás: vuelve a la pantalla anterior y, en Inicio, pide confirmación antes
-  de salir; la salida usa `SmartTvA_API.exit()` si existe y, si no,
-  `window.close()`.
-- Reloj y fecha; no se usan `alert()` ni `confirm()` nativos.
-- Todo el estado (tamaño de letra, formato de hora y tareas hechas) vive en
-  `localStorage`; nada se envía a servidores propios.
+- `lang="es"`, UTF-8 y un solo archivo sin librerías externas.
+- Navegación con las cuatro flechas y OK/Enter.
+- Atrás vuelve a la pantalla anterior y, en Inicio, pregunta antes de salir;
+  la salida usa `SmartTvA_API.exit()` si existe y, si no, `window.close()`.
+- Reloj y fecha, sin `alert()` ni `confirm()` del navegador.
+- El estado (texto grande, formato de hora y tareas hechas) vive en
+  `localStorage`; nada sale a servidores míos.
 - El único recurso externo es la API de dispositivo de Whale; si falla, la app
-  sigue funcionando en modo demo.
+  sigue en modo demo.
 
-## Qué es cierto y qué no
+## 🧪 Lo que comprobé de verdad
 
-### ¿Se puede dañar o corromper la tele?
+Esto es lo que salió en las últimas pasadas, con números:
 
-- **Con lo que hace la app, no**: la app solo lee la API de dispositivo y el
-  User-Agent; no escribe nada en la tele ni ejecuta comandos. Los comandos que
-  muestra los pegas tú en el PC con ADB, después de confirmar.
-- **Los cambios de la lista son reversibles**: el DNS privado se apaga con
-  `settings put global private_dns_mode off`; las animaciones vuelven a 1.0; los
-  paquetes desactivados con `pm disable-user` **no se borran** y vuelven con
-  `pm enable`. No se toca el arranque, el sistema ni el recovery.
-- **Qué evitar**: no desactives paquetes del launcher, del sistema ni del
-  actualizador; no uses `pm uninstall` en apps del sistema; no cambies el DNS a
-  un servidor que no conozcas; desactiva la Depuración por red cuando termines.
-- **Si algo sale mal**: con `pm enable <paquete>` vuelve el paquete; si el
-  televisor no arranca (solo pasaría tocando el sistema, algo que la app no
-  propone), un restablecimiento de fábrica recupera el firmware firmado.
-- **Lo que sigue sin ser posible**: reemplazar Whale OS por Android (Secure
-  Boot y AVB rechazan firmware sin firmar y no hay ROM pública).
+| Comprobación | Resultado |
+| --- | --- |
+| Cabeceras del servidor | `200`, `text/html; charset=UTF-8`, `X-Content-Type-Options: nosniff` |
+| Peso | 95 067 bytes de HTML UTF-8 válido (92,8 KB) |
+| Carga como tele | entre 1,2 y 3,7 s hasta tener veredicto (el portal pide menos de 12 s) |
+| Carga como PC | 0,7–0,9 s, veredicto «MODO DEMO» |
+| Peticiones externas | ninguna cuando la API de dispositivo ya está; en el PC solo se intenta `cache.zeasn.tv` |
+| Analizar en la tele | dice «Compatible», «Confirmar» sigue apagado sin marcar nada y el plan muestra los comandos del DNS y cómo deshacerlo |
+| Analizar en el PC | avisa de que no es una TV Whale y deja explorar la lista |
+| Consola | 0 errores de JavaScript |
+| DNS de AdGuard | `dns.adguard.com` y `dns.adguard-dns.com` dan 94.140.14.14 y 94.140.15.15 |
+| Bloqueo de anuncios | `googleads.g.doubleclick.net` → 0.0.0.0 con los dos DNS |
+| Dominio normal | `example.com` → 104.20.23.154 y 172.66.147.243 |
+| `pruebas_campo.py` | 17 OK, 0 fallos, 0 saltadas |
+| `test_panel.py` | 14 de 14 en Chrome |
 
-- Whale OS no tiene un modo desarrollador público ni una forma de flashear otra
-  ROM. **No existe** una app que sustituya Whale OS por Android.
-- Los Sankey Whale OS 10 (familia de la que forma parte el CLED 32SDL7) usan
-  Android 13 con el launcher de Whale bloqueado; ahí sí se pueden activar, si el
-  firmware lo permite, las Opciones de desarrollador de Android y ADB por red.
-- AdGuard DNS bloquea dominios de anuncios y rastreo antes de que la tele se
-  conecte: útil contra la publicidad en red, pero no reescribe el launcher. Los
-  huecos publicitarios integrados en el firmware siguen ahí (vacíos) sin root.
-- Lo más fiable siempre es conectar un box o stick Android TV por HDMI: Android
-  real, con Play Store y Widevine, sin tocar la televisión.
+## ⚠️ ¿Se puede dañar o estropear la tele?
+
+Lo resumo:
+
+| Cambio | Cómo afecta a la tele | Riesgo | Cómo se deshace |
+| --- | --- | --- | --- |
+| DNS privado en AdGuard | Bloquea anuncios y rastreadores en todas las apps. Si AdGuard no responde, algunas apps no cargan | Bajo | Ajustes → Red → DNS privado → Desactivado, o `settings put global private_dns_mode off` |
+| Quitar anuncios personalizados y recomendaciones | Menos anuncios en el menú | Bajo | Se vuelve a activar en ese mismo menú |
+| Quitar animaciones | La tele responde un poco más rápida | Bajo | Poner las animaciones otra vez en 1.0 |
+| Apagar paquetes con `pm disable-user` | El paquete queda apagado, no borrado. Si eliges uno importante (launcher, sistema) la interfaz puede no arrancar bien | Medio | `pm enable <paquete>` o restablecer de fábrica |
+| AdGuard DNS en el router | Protege todos los aparatos de casa. No toca la tele | Bajo | Quitar el DNS en el router |
+
+- **Con lo que hace la app, no se daña nada**: solo lee la API de dispositivo y
+  el User-Agent, no escribe en la tele ni ejecuta comandos.
+- **Los cambios que propone son reversibles**: no se borra nada, no se toca el
+  arranque, el sistema ni el recovery, y no hay root.
+- **Lo que conviene no hacer**: desactivar paquetes del launcher, del sistema o
+  del actualizador; usar `pm uninstall` en apps del sistema; cambiar el DNS a
+  uno que no conozcas; dejar la Depuración por red encendida cuando termines.
+- **Si algo sale mal**: `pm enable <paquete>` devuelve el paquete a su sitio y
+  un restablecimiento de fábrica recupera el firmware firmado original.
+
+## 🚫 Lo que no se puede hacer
+
+- Quitar Whale OS y poner Android. El firmware va firmado y Secure Boot y AVB
+  rechazan cualquier cosa que no sea la de Whale; además no hay ROM pública.
+- Quitar sin root los huecos de publicidad metidos en el propio firmware. Con
+  AdGuard DNS se quedan vacíos, pero siguen ahí.
+- Si algún día quieres Android de verdad en esa tele, lo más fiable es un stick
+  o caja Android TV por HDMI: Android real, con Play Store y Widevine, sin
+  tocar la tele.

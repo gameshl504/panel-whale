@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Panel Whale · banner</title>
+<style>
+  html, body { margin: 0; width: 1280px; height: 340px; overflow: hidden; }
+  body {
+    position: relative; color: #eef7ff; font-family: "Segoe UI", Arial, sans-serif;
+    background: #04090f;
+    background-image:
+      radial-gradient(60% 80% at 86% 0%, rgba(56, 189, 248, .30), transparent 62%),
+      radial-gradient(55% 80% at 0% 120%, rgba(20, 96, 160, .42), transparent 60%),
+      linear-gradient(160deg, #08192a, #050e18 55%, #03070c);
+  }
+  .wrap { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 56px; gap: 44px; }
+  .left { flex: none; width: 600px; }
+  .brand { display: flex; align-items: center; gap: 20px; }
+  .logo {
+    width: 86px; height: 86px; border-radius: 26px; flex: none;
+    background: linear-gradient(135deg, #5eead4, #38bdf8 45%, #2563eb);
+    display: flex; align-items: center; justify-content: center;
+    color: #04121f; font-size: 46px; font-weight: 800;
+    box-shadow: 0 12px 40px rgba(56, 189, 248, .4);
+  }
+  h1 { margin: 0; font-size: 62px; font-weight: 800; letter-spacing: -1.6px; line-height: 1; }
+  h1 span {
+    background: linear-gradient(100deg, #5eead4, #38bdf8 55%, #818cf8);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  p { margin: 18px 0 0; font-size: 21px; line-height: 1.42; color: #c9ddee; }
+  .chips { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+  .chip {
+    font-size: 15px; font-weight: 600; color: #9bb6cd;
+    background: rgba(148, 197, 255, .08); border: 1px solid rgba(148, 197, 255, .18);
+    border-radius: 999px; padding: 7px 14px;
+  }
+  .shot { flex: 1; display: flex; justify-content: flex-end; }
+  .shot img {
+    width: 520px; border-radius: 14px; border: 1px solid rgba(125, 211, 252, .28);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .55);
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="left">
+      <div class="brand">
+        <div class="logo">W</div>
+        <h1>Panel <span>Whale</span></h1>
+      </div>
+      <p>Optimiza tu tele, quita los anuncios y pon el DNS de AdGuard. Un solo archivo, sin instalar nada.</p>
+      <div class="chips">
+        <span class="chip">un solo index.html</span>
+        <span class="chip">sin dependencias</span>
+        <span class="chip">se maneja con el mando</span>
+      </div>
+    </div>
+    <div class="shot"><img src="tv-home.png" alt="Pantalla de inicio de Panel Whale"></div>
+  </div>
+</body>
+</html>

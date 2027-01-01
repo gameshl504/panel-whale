@@ -1,4 +1,4 @@
-"""Genera capturas de las ocho pantallas para revisión visual.
+"""Genera capturas de las ocho pantallas (tele y demo) y el banner del README.
 
 Uso: python capturas.py
 """
@@ -52,6 +52,15 @@ def main():
                 page.wait_for_timeout(120)
                 page.screenshot(path=os.path.join(OUT, f"{label}-{v}.png"))
             ctx.close()
+
+        # El banner del README sale de capturas/banner.html (lleva tv-home.png dentro)
+        banner = os.path.join(OUT, "banner.html")
+        if os.path.exists(banner):
+            page = browser.new_page(viewport={"width": 1280, "height": 340})
+            page.goto("file:///" + banner.replace("\\", "/"), wait_until="load")
+            page.wait_for_timeout(400)
+            page.screenshot(path=os.path.join(OUT, "banner.png"))
+            page.close()
         browser.close()
     httpd.shutdown()
     httpd.server_close()
