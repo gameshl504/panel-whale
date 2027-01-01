@@ -1,8 +1,9 @@
 """Pruebas automáticas de Panel Whale en Chromium (Playwright).
 
-Comprueban los requisitos de publicación de Whale TV que dependen de la app:
-MIME text/html con UTF-8, navegación con las 4 teclas del mando, OK, Atrás
-(con confirmación de salida) y que ninguna pantalla desborde en 720p.
+Comprueban los requisitos de publicación de Whale TV que dependen de la app
+(MIME text/html con UTF-8, navegación con las 4 teclas, OK, Atrás con
+confirmación de salida y sin desbordes) y el contenido nuevo: optimizar,
+quitar publicidad y DNS de AdGuard.
 """
 from __future__ import annotations
 
@@ -36,7 +37,11 @@ UA_ANDROID = (
     "WhaleTV/10.0 NETTV/4.6.0.1 SmartTvA/5.0.0 es"
 )
 
-VIEWS = ["home", "device", "guide", "cmds", "settings"]
+VIEWS = ["home", "optimize", "ads", "dns", "guide", "cmds", "settings"]
+MENU = ["home", "optimize", "ads", "dns", "guide", "cmds", "settings", "exit"]
+N_OPT = 8
+N_ADS = 6
+N_CMDS = 13
 
 
 @unittest.skipUnless(sync_playwright, "Prueba de navegador opcional: instala playwright")
@@ -124,63 +129,75 @@ class PanelTests(unittest.TestCase):
         self.assertIn("No parece una TV Whale", page.inner_text("#home-title"))
         self.assertEqual(page.locator(".fact").count(), 3)
         self.assertEqual(page.locator("#home-chips .chip").count(), 4)
+        self.assertEqual(page.locator(".menu-item").count(), len(MENU))
         self.assertEqual(errors, [])
 
     def test_03_android_verdict_from_whale_api(self):
         page, errors = self.new_page(user_agent=UA_ANDROID, device_info=DEVICE_INFO_ANDROID)
-        self.wait_kicker(page, "#home-kicker", "COMPATIBLE CON ADB")
-        self.assertIn("Android 13", page.inner_text("#home-title"))
-        self.assertIn("COMPATIBLE CON ADB", page.inner_text("#verdict-kicker"))
-        page.click('.menu-item[data-view="device"]')
-        self.assertTrue(self.visible(page, "device"))
-        panel = page.inner_text("#info-panel")
-        for expected in ["Android", "Sankey", "SMART2KTVSE", "205.002.090.000", "WhaleTV/10.0", "Chrome 101", "1280 × 720"]:
-            self.assertIn(expected, panel)
-        self.assertIn("User-Agent:", panel)
-        # la acción del veredicto lleva a la guía
-        page.click("#verdict-actions button")
-        self.assertTrue(self.visible(page, "guide"))
-        self.assertIn("PASO 1 DE 8", page.inner_text("#step-kicker"))
+        self.wait_kicker(page, "#home-kicker", "WHALE OS SOBRE ANDROID")
+        self.assertIn("Listo para optimizar a fondo", page.inner_text("#home-title"))
+        chips = page.inner_text("#home-chips")
+        for expected in ["Sankey", "SMART2KTVSE", "Android 13", "0 de 8", "0 de 6"]:
+            self.assertIn(expected, chips)
+        # la acción principal del hero lleva a Optimizar
+        page.click('.hero-actions button[data-go="optimize"]')
+        self.assertTrue(self.visible(page, "optimize"))
+        self.assertEqual(page.locator("#opt-list .task-item").count(), N_OPT)
+        self.assertIn("Borra las apps", page.inner_text("#opt-title"))
         self.assertEqual(errors, [])
 
-    def test_04_linux_variant_verdict(self):
+    def test_04_linux_variant_and_dns_view(self):
         info = {
             "Channel": {"vendor": "X", "brand": "Y"},
             "Product": {"model": "Z", "platform": "LINUX"},
             "Capability": {"os": "Linux"},
         }
-        page, _ = self.new_page(device_info=info)
-        self.wait_kicker(page, "#verdict-kicker", "VARIANTE LINUX")
-        self.assertIn("sin Android dentro", page.inner_text("#verdict-title"))
-        self.assertIn("box", page.inner_text("#verdict-text"))
+        page, errors = self.new_page(device_info=info)
+        self.wait_kicker(page, "#home-kicker", "VARIANTE LINUX")
+        self.assertIn("sin Android dentro", page.inner_text("#home-title"))
+        self.assertIn("router", page.inner_text("#home-text"))
+        page.click('.menu-item[data-view="dns"]')
+        self.assertTrue(self.visible(page, "dns"))
+        dns = page.inner_text('[data-screen="dns"]')
+        for expected in [
+            "dns.adguard.com",
+            "dns.adguard-dns.com",
+            "94.140.14.14",
+            "94.140.15.15",
+            "private_dns_specifier dns.adguard.com",
+            "DNS privado",
+        ]:
+            self.assertIn(expected, dns)
+        self.assertNotIn("dns.adguard.com\n\n# o el clásico", dns)
+        self.assertEqual(errors, [])
 
     def test_05_remote_four_keys_and_ok(self):
         page, _ = self.new_page()
         self.wait_kicker(page, "#home-kicker", "MODO DEMO")
         self.assertEqual(self.focused_id(page), "home")  # foco inicial en el menú
         page.keyboard.press("ArrowRight")
-        self.assertEqual(self.focused_id(page), "device")
+        self.assertEqual(self.focused_id(page), "optimize")
         page.keyboard.press("Enter")
-        self.assertTrue(self.visible(page, "device"))
+        self.assertTrue(self.visible(page, "optimize"))
         page.keyboard.press("ArrowRight")
-        self.assertEqual(self.focused_id(page), "guide")
+        self.assertEqual(self.focused_id(page), "ads")
         page.keyboard.press("ArrowRight")
-        self.assertEqual(self.focused_id(page), "cmds")
+        self.assertEqual(self.focused_id(page), "dns")
         page.keyboard.press("ArrowLeft")
-        self.assertEqual(self.focused_id(page), "guide")
+        self.assertEqual(self.focused_id(page), "ads")
         page.keyboard.press("ArrowLeft")
-        self.assertEqual(self.focused_id(page), "device")
-        # dentro de la pantalla, bajar lleva a un control de la propia pantalla
+        self.assertEqual(self.focused_id(page), "optimize")
+        # dentro de la pantalla, bajar lleva a la primera tarea y OK la marca
         page.keyboard.press("ArrowDown")
-        first = self.focused_id(page)
-        self.assertIn(first, ("refresh-btn", "Abrir la guía ADB"))
-        if first == "refresh-btn":
-            page.keyboard.press("ArrowDown")
-            self.assertIn("Abrir la guía ADB", self.focused_id(page))
-        else:
-            # desde el botón del veredicto, arriba lleva al menú o al botón de refrescar
-            page.keyboard.press("ArrowUp")
-            self.assertIn(self.focused_id(page), ("refresh-btn", "device"))
+        self.assertEqual(self.focused_id(page), "0")
+        self.assertIn("Borra las apps", page.inner_text("#opt-title"))
+        page.keyboard.press("ArrowDown")
+        self.assertEqual(self.focused_id(page), "1")
+        self.assertIn("Quita banners", page.inner_text("#opt-title"))
+        page.keyboard.press("Enter")
+        self.assertEqual(page.inner_text("#opt-count"), "1 de 8")
+        self.assertEqual(page.locator("#opt-list .task-item.is-done").count(), 1)
+        self.assertEqual(page.inner_text("#opt-toggle"), "Marcar como pendiente")
 
     def test_06_back_returns_home_and_exit_confirms(self):
         page, _ = self.new_page()
@@ -191,17 +208,17 @@ class PanelTests(unittest.TestCase):
         self.assertTrue(self.visible(page, "home"))
         self.assertFalse(self.visible(page, "cmds"))
 
-        for _ in range(5):
+        for _ in range(len(MENU) - 1):
             page.keyboard.press("ArrowRight")
         self.assertEqual(self.focused_id(page), "exit")
         page.keyboard.press("Enter")
-        self.assertFalse(page.locator("#exit-overlay").get_attribute("hidden") is not None)
+        self.assertIsNone(page.locator("#exit-overlay").get_attribute("hidden"))
         self.assertEqual(self.focused_id(page), "exit-cancel")
         page.keyboard.press("Escape")  # cancelar con Atrás
         self.assertIsNotNone(page.locator("#exit-overlay").get_attribute("hidden"))
         self.assertEqual(self.focused_id(page), "home")
 
-        for _ in range(5):
+        for _ in range(len(MENU) - 1):
             page.keyboard.press("ArrowRight")
         page.keyboard.press("Enter")
         page.keyboard.press("ArrowRight")
@@ -227,19 +244,19 @@ class PanelTests(unittest.TestCase):
         self.assertIn("adb connect 192.168.1.150:5555", page.inner_text("#step-code"))
         page.keyboard.press("PageUp")
         self.assertIn("PASO 4 DE 8", page.inner_text("#step-kicker"))
-        # último paso: el botón siguiente se desactiva y el foco pasa atrás
+        # último paso: el botón siguiente se desactiva
         page.keyboard.press("8")
         self.assertIn("PASO 8 DE 8", page.inner_text("#step-kicker"))
         self.assertTrue(page.locator("#step-next").is_disabled())
-        self.assertIn("no se puede", page.inner_text("#step-title"))
+        self.assertIn("no es posible", page.inner_text("#step-text"))
 
     def test_08_commands_list_follows_focus(self):
         page, _ = self.new_page()
         page.click('.menu-item[data-view="cmds"]')
-        self.assertEqual(page.locator(".cmd-item").count(), 11)
+        self.assertEqual(page.locator(".cmd-item").count(), N_CMDS)
         page.keyboard.press("ArrowDown")  # del menú al primer comando
         self.assertEqual(self.focused_id(page), "0")
-        self.assertIn("COMANDO 01", page.inner_text("#cmd-kicker"))
+        self.assertIn("COMANDO 01 DE 13", page.inner_text("#cmd-kicker"))
         self.assertIn("adb connect", page.inner_text("#cmd-code"))
         page.keyboard.press("ArrowDown")
         self.assertEqual(self.focused_id(page), "1")
@@ -247,10 +264,14 @@ class PanelTests(unittest.TestCase):
         self.assertIn("adb devices", page.inner_text("#cmd-code"))
         page.keyboard.press("ArrowUp")
         self.assertEqual(self.focused_id(page), "0")
-        for _ in range(10):
+        for _ in range(N_CMDS - 1):
             page.keyboard.press("ArrowDown")
-        self.assertEqual(self.focused_id(page), "10")
+        self.assertEqual(self.focused_id(page), str(N_CMDS - 1))
         self.assertIn("adb disconnect", page.inner_text("#cmd-code"))
+        # el comando del DNS usa dns.adguard.com
+        page.evaluate("() => { document.querySelectorAll('.cmd-item')[10].focus(); }")
+        self.assertIn("private_dns_specifier dns.adguard.com", page.inner_text("#cmd-code"))
+        self.assertNotIn("dns.adguard-dns.com", page.inner_text("#cmd-code"))
 
     def test_09_settings_toggle_and_persist(self):
         page, _ = self.new_page()
@@ -284,7 +305,48 @@ class PanelTests(unittest.TestCase):
         date = page.inner_text("#clock-date")
         self.assertRegex(date, r"^(lunes|martes|miércoles|jueves|viernes|sábado|domingo) \d{1,2} de [a-z]+$")
 
-    def test_11_layout_no_overflow(self):
+    def test_11_tasks_ads_and_progress_reset(self):
+        page, _ = self.new_page()
+        page.click('.menu-item[data-view="optimize"]')
+        self.assertEqual(page.locator("#opt-list .task-item").count(), N_OPT)
+        self.assertEqual(page.inner_text("#opt-count"), "0 de 8")
+        page.click('#opt-list .task-item[data-index="0"]')
+        self.assertEqual(page.inner_text("#opt-count"), "1 de 8")
+        self.assertEqual(page.inner_text("#opt-toggle"), "Marcar como pendiente")
+        page.click("#opt-toggle")
+        self.assertEqual(page.inner_text("#opt-count"), "0 de 8")
+        page.click("#opt-toggle")
+        self.assertEqual(page.inner_text("#opt-count"), "1 de 8")
+        # la lista refleja el estado
+        self.assertEqual(page.locator("#opt-list .task-item.is-done").count(), 1)
+
+        page.click('.menu-item[data-view="ads"]')
+        self.assertEqual(page.locator("#ads-list .task-item").count(), N_ADS)
+        self.assertEqual(page.inner_text("#ads-count"), "0 de 6")
+        self.assertIn("Apaga los anuncios personalizados", page.inner_text("#ads-title"))
+        page.click('#ads-list .task-item[data-index="3"]')
+        self.assertEqual(page.inner_text("#ads-count"), "1 de 6")
+        self.assertIn("AdGuard", page.inner_text("#ads-title"))
+        self.assertEqual(page.locator("#ads-list .task-item.is-done").count(), 1)
+
+        # persiste al recargar
+        page.reload(wait_until="load")
+        page.click('.menu-item[data-view="optimize"]')
+        self.assertEqual(page.inner_text("#opt-count"), "1 de 8")
+        self.assertEqual(page.locator("#opt-list .task-item.is-done").count(), 1)
+
+        # borrar progreso desde Ajustes
+        page.click('.menu-item[data-view="settings"]')
+        for _ in range(4):
+            page.keyboard.press("ArrowDown")
+        self.assertEqual(self.focused_id(page), "set-progress")
+        page.keyboard.press("Enter")
+        self.assertEqual(page.inner_text("#set-progress-val"), "Hecho ✓")
+        page.click('.menu-item[data-view="optimize"]')
+        self.assertEqual(page.inner_text("#opt-count"), "0 de 8")
+        self.assertEqual(page.locator("#opt-list .task-item.is-done").count(), 0)
+
+    def test_12_layout_no_overflow(self):
         page, _ = self.new_page()
         self.wait_kicker(page, "#home-kicker", "MODO DEMO")
         sizes = [(960, 540), (1280, 720), (1920, 1080)]
@@ -295,17 +357,27 @@ class PanelTests(unittest.TestCase):
           const sel = '.screen:not([hidden]) .panel, .screen:not([hidden]) .screen-head, ' +
                       '.screen:not([hidden]) .guide-nav, .topbar, .hints, .screen:not([hidden]) .fact, ' +
                       '.screen:not([hidden]) .btn';
+          const scrolled = (el) => {
+            let p = el.parentElement;
+            while (p && p !== document.body) {
+              const cs = getComputedStyle(p);
+              if ((cs.overflowY === 'auto' || cs.overflowY === 'scroll') && p.scrollHeight > p.clientHeight + 2) return true;
+              p = p.parentElement;
+            }
+            return false;
+          };
           document.querySelectorAll(sel).forEach(el => {
             const r = el.getBoundingClientRect();
             if (r.width === 0 && r.height === 0) return;
+            if (scrolled(el)) return;
             if (r.right > iw + 1 || r.bottom > ih + 1 || r.left < -1 || r.top < -1) {
               out.bad.push((typeof el.className === 'string' ? el.className : el.tagName) + ' ' +
                            Math.round(r.left) + ',' + Math.round(r.top) + ',' + Math.round(r.right) + ',' + Math.round(r.bottom));
             }
           });
-          // texto recortado dentro de los paneles que no tienen scroll
-          document.querySelectorAll('.screen:not([hidden]) .hero, .screen:not([hidden]) .step-card').forEach(el => {
-            if (el.scrollHeight > el.clientHeight + 2 && el.clientHeight > 0 && el.id !== 'step-card') {
+          // texto recortado dentro de los bloques que no tienen scroll
+          document.querySelectorAll('.screen:not([hidden]) .hero, .screen:not([hidden]) .hero-card, .screen:not([hidden]) .fact').forEach(el => {
+            if (el.scrollHeight > el.clientHeight + 2 && el.clientHeight > 0) {
               out.bad.push('contenido recortado en .' + el.className + ' ' + el.scrollHeight + '>' + el.clientHeight);
             }
           });
@@ -315,7 +387,6 @@ class PanelTests(unittest.TestCase):
             page.set_viewport_size({"width": width, "height": height})
             for big in (False, True):
                 if big:
-                    page.click('.menu-item[data-view="settings"]')
                     page.evaluate("() => { localStorage.setItem('whalePanel.settings.v1', JSON.stringify({big:true,h24:true})); }")
                     page.reload(wait_until="load")
                     self.wait_kicker(page, "#home-kicker", "MODO DEMO")

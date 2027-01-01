@@ -1,4 +1,4 @@
-"""Genera capturas de las cinco pantallas para revisión visual.
+"""Genera capturas de las siete pantallas para revisión visual.
 
 Uso: python capturas.py
 """
@@ -14,7 +14,7 @@ import server
 from test_panel import DEVICE_INFO_ANDROID, UA_ANDROID
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "capturas")
-VIEWS = ["home", "device", "guide", "cmds", "settings"]
+VIEWS = ["home", "optimize", "ads", "dns", "guide", "cmds", "settings"]
 
 
 def main():

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Panel Whale · Utilidades para Whale OS</title>
+<title>Panel Whale · Optimizador para Whale OS</title>
 <style>
   :root {
     --bg0: #04090f;
@@ -55,8 +55,8 @@
 
   .menu { display: flex; align-items: center; margin-left: auto; }
   .menu-item {
-    margin-left: .42rem; padding: .56rem 1.05rem; border-radius: 999px;
-    font-size: .92rem; font-weight: 600; color: var(--muted);
+    margin-left: .32rem; padding: .5rem .86rem; border-radius: 999px;
+    font-size: .9rem; font-weight: 600; color: var(--muted);
     background: rgba(148, 197, 255, .06);
     border: 1px solid rgba(148, 197, 255, .1);
     white-space: nowrap;
@@ -66,7 +66,7 @@
     background: linear-gradient(135deg, #7dd3fc, #38bdf8);
     border-color: transparent;
   }
-  .clock { flex: none; width: 9.6rem; margin-left: 1.3rem; text-align: right; }
+  .clock { flex: none; width: 8.8rem; margin-left: 1rem; text-align: right; }
   .clock-time { font-size: 1.28rem; font-weight: 800; letter-spacing: .01em; line-height: 1.1; }
   .clock-date { font-size: .66rem; color: var(--muted); margin-top: .15rem; }
 
@@ -201,13 +201,19 @@
   /* ---------- comandos ---------- */
   .cmds-layout { display: flex; flex: 1 1 auto; min-height: 0; }
   .cmd-list { flex: .92 1 0; padding: .55rem .65rem; overflow-y: auto; }
-  .cmd-item {
+  .cmd-item, .task-item {
     display: flex; align-items: center; width: 100%; margin-bottom: .25rem; padding: .6rem .8rem;
     border-radius: .8rem; border: 1px solid transparent; font-size: .88rem; color: #cfe3f3;
   }
-  .cmd-item .num { flex: none; width: 1.8rem; font-size: .68rem; font-weight: 800; letter-spacing: .08em; color: #38bdf8; }
-  .cmd-item .lbl { flex: 1 1 auto; font-weight: 600; line-height: 1.3; }
-  .cmd-item:focus { background: rgba(56, 189, 248, .1); }
+  .cmd-item .num, .task-item .num { flex: none; width: 1.8rem; font-size: .68rem; font-weight: 800; letter-spacing: .08em; color: #38bdf8; }
+  .cmd-item .lbl, .task-item .lbl { flex: 1 1 auto; font-weight: 600; line-height: 1.3; }
+  .cmd-item:focus, .task-item:focus { background: rgba(56, 189, 248, .1); }
+  .task-item .mark { flex: none; margin-left: .55rem; font-size: .8rem; font-weight: 800; color: var(--accent-2); visibility: hidden; }
+  .task-item.is-done .mark { visibility: visible; }
+  .task-item.is-done .lbl { color: var(--accent-2); }
+  .task-item.is-done .num { color: var(--accent-2); }
+  .task-toggle { margin-top: auto; align-self: flex-start; }
+  .cmd-detail .step-tip { margin-top: .85rem; }
   .cmd-detail { flex: 1.12 1 0; margin-left: 1rem; padding: 1.25rem 1.45rem 1.3rem; display: flex; flex-direction: column; overflow-y: auto; }
   .cmd-detail-kicker { font-size: .66rem; font-weight: 800; letter-spacing: .16em; color: #7dd3fc; }
   .cmd-detail-title { font-size: 1.5rem; font-weight: 800; letter-spacing: -.015em; line-height: 1.18; margin: .38rem 0 .8rem; }
@@ -241,6 +247,16 @@
   .about .meta { font-size: .74rem; color: var(--muted); margin-bottom: 0; }
   .about code { font-size: .82em; padding: .04em .32em; border-radius: .35em; background: rgba(125, 211, 252, .13); color: #bae6fd; }
 
+  /* ---------- dns adguard ---------- */
+  .dns-panel { flex: 1 1 auto; min-height: 0; padding: .9rem 1.55rem 1.1rem; overflow-y: auto; }
+  .dns-block + .dns-block { margin-top: 1.05rem; padding-top: 1.05rem; border-top: 1px solid rgba(125, 211, 252, .1); }
+  .dns-block h3 { font-size: 1.12rem; font-weight: 800; letter-spacing: -.01em; margin-bottom: .35rem; }
+  .dns-block p { font-size: .88rem; line-height: 1.55; color: #cfe3f2; max-width: 62rem; }
+  .dns-block p + p { margin-top: .4rem; }
+  .dns-block strong { color: #7dd3fc; font-weight: 800; }
+  .dns-block .step-code { margin-top: .55rem; font-size: .84rem; }
+  .dns-actions { display: flex; margin-top: 1.1rem; }
+
   /* ---------- diálogo de salida ---------- */
   .overlay {
     position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 50;
@@ -271,12 +287,14 @@
       <div class="logo" aria-hidden="true">W</div>
       <div>
         <div class="brand-name">Panel Whale</div>
-        <div class="brand-sub">Diagnóstico y guía para tu TV Whale OS</div>
+        <div class="brand-sub">Optimiza, quita anuncios y pon DNS AdGuard</div>
       </div>
     </div>
     <nav class="menu" id="menu" aria-label="Secciones">
       <button type="button" class="menu-item focusable is-active" data-view="home" aria-current="page">Inicio</button>
-      <button type="button" class="menu-item focusable" data-view="device">Mi TV</button>
+      <button type="button" class="menu-item focusable" data-view="optimize">Optimizar</button>
+      <button type="button" class="menu-item focusable" data-view="ads">Anuncios</button>
+      <button type="button" class="menu-item focusable" data-view="dns">DNS AdGuard</button>
       <button type="button" class="menu-item focusable" data-view="guide">Guía ADB</button>
       <button type="button" class="menu-item focusable" data-view="cmds">Comandos</button>
       <button type="button" class="menu-item focusable" data-view="settings">Ajustes</button>
@@ -294,12 +312,12 @@
     <section class="screen" data-screen="home" aria-label="Inicio">
       <div class="home-top">
         <div class="hero">
-          <p class="eyebrow">Diagnóstico · Modo desarrollador · Guía ADB</p>
-          <h1>Tu Sankey CLED 32SDL7,<br><span class="grad">sin misterio.</span></h1>
-          <p class="lead">Sankey CLED 32SDL7 con Whale OS. Comprueba si lleva Android dentro y aprende, paso a paso y sin riesgo, a activar la depuración de red para instalar apps y quitar bloat.</p>
+          <p class="eyebrow">Optimizar · Quitar anuncios · DNS AdGuard</p>
+          <h1>Tu Whale TV,<br><span class="grad">más limpio y rápido.</span></h1>
+          <p class="lead">Guía práctica para tu Sankey con Whale OS: ajustes seguros para que vaya más fluido, cómo cortar la publicidad invasiva y cómo poner el DNS de AdGuard (dns.adguard.com) en la tele o en el router.</p>
           <div class="hero-actions">
-            <button type="button" class="btn btn-primary focusable" data-go="device">Ver diagnóstico</button>
-            <button type="button" class="btn focusable" data-go="guide">Abrir guía ADB</button>
+            <button type="button" class="btn btn-primary focusable" data-go="optimize">Empezar a optimizar</button>
+            <button type="button" class="btn focusable" data-go="dns">Configurar DNS AdGuard</button>
           </div>
         </div>
         <aside class="panel hero-card" aria-live="polite">
@@ -311,39 +329,111 @@
       </div>
       <div class="fact-row">
         <article class="panel fact">
-          <div class="fact-num">01 · MODO DESARROLLADOR</div>
-          <h3>Whale OS no trae un modo desarrollador público</h3>
-          <p>Pero si tu televisor es Whale OS 10 (Android 13 por dentro), los Ajustes de Android sí pueden esconderlo: entra en «Acerca de» y pulsa siete veces en «Compilación».</p>
+          <div class="fact-num">01 · OPTIMIZAR</div>
+          <h3>Menos apps y fondo, más fluidez</h3>
+          <p>Quita lo que no usas, apaga animaciones y recomendaciones, y limita procesos en segundo plano. Sin «apps milagro»: Whale OS no instala APKs.</p>
         </article>
         <article class="panel fact">
-          <div class="fact-num">02 · REEMPLAZAR EL SO</div>
-          <h3>Cambiar Whale OS por Android no es posible</h3>
-          <p>El arranque está verificado (Secure Boot y AVB), el firmware va firmado y no hay ROM pública para este SoC. Forzarlo deja el televisor inservible y sin garantía.</p>
+          <div class="fact-num">02 · PUBLICIDAD</div>
+          <h3>Corta los anuncios en su origen</h3>
+          <p>Desactiva anuncios personalizados en Privacidad, bloquea dominios publicitarios con AdGuard DNS y quita apps de promos con ADB. Lo horneado en el launcher no desaparece sin root.</p>
         </article>
         <article class="panel fact">
-          <div class="fact-num">03 · LO QUE SÍ FUNCIONA</div>
-          <h3>ADB por red, sin root y reversible</h3>
-          <p>Instala apps y desactiva telemetría con <code>pm disable-user</code>; se recupera al instante con <code>pm enable</code>. Nada de tocar <code>/system</code> ni de flashear.</p>
+          <div class="fact-num">03 · DNS ADGUARD</div>
+          <h3>dns.adguard.com en tu tele o router</h3>
+          <p>Bloquea anuncios y rastreadores en toda la red sin instalar nada. En la tele: DNS privado; si el firmware no deja, en el router: 94.140.14.14 y 94.140.15.15.</p>
         </article>
       </div>
     </section>
 
-    <!-- MI TV -->
-    <section class="screen" data-screen="device" aria-label="Mi televisor" hidden>
+    <!-- OPTIMIZAR -->
+    <section class="screen" data-screen="optimize" aria-label="Optimizar" hidden>
       <div class="screen-head">
-        <h2>Mi televisor</h2>
-        <p>Lectura en vivo del navegador y de la API de dispositivo de Whale TV.</p>
-        <button type="button" class="btn head-action focusable" id="refresh-btn">Actualizar lectura</button>
+        <h2>Optimizar el televisor</h2>
+        <p>Pulsa OK en una tarea para marcarla como hecha. Ajustes seguros y reversibles: sin apps milagro y sin tocar el sistema.</p>
+        <span class="btn head-action" id="opt-count" aria-hidden="true">0 de 8</span>
       </div>
-      <div class="device-layout">
-        <div class="panel info-panel scroll-thin" id="info-panel" aria-label="Datos del dispositivo"></div>
-        <aside class="panel verdict" id="verdict" aria-live="polite">
-          <div class="verdict-kicker" id="verdict-kicker">COMPROBANDO…</div>
-          <div class="verdict-title" id="verdict-title">Leyendo el dispositivo</div>
-          <p class="verdict-text" id="verdict-text">…</p>
-          <ul class="verdict-list" id="verdict-list"></ul>
-          <div class="verdict-actions" id="verdict-actions"></div>
+      <div class="cmds-layout">
+        <div class="panel cmd-list scroll-thin" id="opt-list" role="listbox" aria-label="Tareas de optimización"></div>
+        <aside class="panel cmd-detail" aria-live="polite">
+          <div class="cmd-detail-kicker" id="opt-kicker">TAREA 01</div>
+          <div class="cmd-detail-title" id="opt-title"></div>
+          <p class="cmd-detail-desc" id="opt-desc"></p>
+          <pre class="cmd-detail-code" id="opt-code" hidden></pre>
+          <div class="step-tip" id="opt-tip" hidden><b>Consejo</b><span id="opt-tip-text"></span></div>
+          <button type="button" class="btn btn-primary focusable task-toggle" id="opt-toggle" data-tasktoggle="optimize">Marcar como hecha</button>
         </aside>
+      </div>
+    </section>
+
+    <!-- ANUNCIOS -->
+    <section class="screen" data-screen="ads" aria-label="Anuncios" hidden>
+      <div class="screen-head">
+        <h2>Quitar la publicidad</h2>
+        <p>Lo que se apaga desde Ajustes, lo que corta AdGuard DNS en la red y lo que necesita ADB. Pulsa OK para marcar cada tarea.</p>
+        <span class="btn head-action" id="ads-count" aria-hidden="true">0 de 6</span>
+      </div>
+      <div class="cmds-layout">
+        <div class="panel cmd-list scroll-thin" id="ads-list" role="listbox" aria-label="Tareas para quitar publicidad"></div>
+        <aside class="panel cmd-detail" aria-live="polite">
+          <div class="cmd-detail-kicker" id="ads-kicker">TAREA 01</div>
+          <div class="cmd-detail-title" id="ads-title"></div>
+          <p class="cmd-detail-desc" id="ads-desc"></p>
+          <pre class="cmd-detail-code" id="ads-code" hidden></pre>
+          <div class="step-tip" id="ads-tip" hidden><b>Consejo</b><span id="ads-tip-text"></span></div>
+          <button type="button" class="btn btn-primary focusable task-toggle" id="ads-toggle" data-tasktoggle="ads">Marcar como hecha</button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- DNS ADGUARD -->
+    <section class="screen" data-screen="dns" aria-label="DNS AdGuard" hidden>
+      <div class="screen-head">
+        <h2>DNS AdGuard</h2>
+        <p>dns.adguard.com bloquea anuncios y rastreadores antes de que lleguen a la tele. Elige la opción que tu firmware permita.</p>
+      </div>
+      <div class="panel dns-panel scroll-thin focusable" tabindex="0" aria-label="Datos de AdGuard DNS">
+        <div class="dns-block">
+          <h3>Qué hace AdGuard DNS</h3>
+          <p>Es un DNS público y gratuito que bloquea dominios de publicidad, rastreo y telemetría antes de que el televisor se conecte a ellos. No instala nada ni modifica Whale OS: solo cambia a qué servidor pregunta la tele. Los anuncios servidos desde esos dominios dejan de cargar; los huecos del launcher pueden quedar vacíos.</p>
+        </div>
+
+        <div class="dns-block">
+          <h3>Opción A · DNS privado en la tele (recomendada para Whale OS 10)</h3>
+          <p>En Whale OS 10 (Android 13): <strong>Ajustes → Red e Internet → DNS privado</strong>. Elige «Nombre de proveedor del DNS privado» y escribe:</p>
+          <pre class="step-code">dns.adguard.com
+
+# alias actual de AdGuard, si tu tele prefiere el nombre nuevo:
+dns.adguard-dns.com</pre>
+          <p>Guarda y vuelve atrás. Si tu tele no muestra «DNS privado», prueba la opción B (ADB) o la C (router).</p>
+        </div>
+
+        <div class="dns-block">
+          <h3>Opción B · Por ADB si Ajustes está bloqueado</h3>
+          <p>Con la depuración de red activa (ver «Guía ADB»), puedes fijar el DNS privado desde el ordenador:</p>
+          <pre class="step-code">adb shell settings put global private_dns_mode hostname
+adb shell settings put global private_dns_specifier dns.adguard.com</pre>
+          <p>Comprueba que quedó aplicado con <strong>settings get global private_dns_mode</strong> (debe decir <em>hostname</em>) y <strong>settings get global private_dns_specifier</strong> (debe devolver el nombre). Para volver atrás: <strong>settings put global private_dns_mode off</strong>.</p>
+        </div>
+
+        <div class="dns-block">
+          <h3>Opción C · En el router (toda la casa)</h3>
+          <p>Funciona siempre, también si tu Whale OS no es Android o no deja tocar el DNS privado. Entra en tu router y en el DHCP (o en el DNS manual de la tele) pon:</p>
+          <pre class="step-code">DNS primario     94.140.14.14
+DNS secundario   94.140.15.15</pre>
+          <p>No hay que instalar nada: toda la red pasa a preguntar a AdGuard DNS y bloquea anuncios en la tele, los móviles y el ordenador.</p>
+        </div>
+
+        <div class="dns-block">
+          <h3>Variantes y comprobación</h3>
+          <p><strong>Estándar</strong> dns.adguard-dns.com (bloquea anuncios y rastreadores) · <strong>Family</strong> family.adguard-dns.com (añade filtro de adultos y búsqueda segura; 94.140.14.15 y 94.140.15.16) · <strong>Sin filtro</strong> unfiltered.adguard-dns.com. DNS sobre HTTPS: https://dns.adguard-dns.com/dns-query.</p>
+          <p>Para comprobar que está activo: en el PC, <strong>nslookup doubleclick.net</strong> debe devolver una respuesta de bloqueo (normalmente 0.0.0.0) y no la IP real; en la tele, abre un diario con anuncios y mira si ya no cargan. Si siguen apareciendo, la tele aún resuelve por el DNS del router.</p>
+        </div>
+
+        <div class="dns-actions">
+          <button type="button" class="btn btn-primary focusable" data-go="cmds">Comandos ADB</button>
+          <button type="button" class="btn focusable" data-go="guide">Abrir guía ADB</button>
+        </div>
       </div>
     </section>
 
@@ -351,7 +441,7 @@
     <section class="screen" data-screen="guide" aria-label="Guía ADB" hidden>
       <div class="screen-head">
         <h2>Guía ADB paso a paso</h2>
-        <p>Para Sankey con Whale OS 10 (Android 13). Nada de esto modifica el sistema operativo.</p>
+        <p>Para Whale OS 10 (Android 13): activa la depuración de red y quita anuncios y telemetría sin root.</p>
         <span class="btn head-action" id="guide-count" aria-hidden="true">1 de 8</span>
       </div>
       <div class="guide-layout">
@@ -420,15 +510,22 @@
               </span>
               <span class="setting-val" id="set-reset-val">↺ Aplicar</span>
             </button>
+            <button type="button" class="setting focusable" id="set-progress" data-setting="progress">
+              <span class="setting-text">
+                <span class="setting-name">Borrar progreso de tareas</span>
+                <span class="setting-desc">Desmarca todas las tareas de Optimizar y Anuncios.</span>
+              </span>
+              <span class="setting-val" id="set-progress-val">↺ Borrar</span>
+            </button>
           </div>
         </div>
         <div class="settings-col">
           <div class="panel about scroll-thin">
             <h3>Acerca de Panel Whale</h3>
-            <p>App HTML5 pensada para el portal de desarrolladores de Whale TV: un único <code>index.html</code> estático, sin cuentas, sin anuncios y sin estadísticas. Preparada para un Sankey CLED 32SDL7 con Whale OS 10.</p>
+            <p>App HTML5 para el portal de desarrolladores de Whale TV: un único <code>index.html</code> estático, sin cuentas, sin anuncios y sin estadísticas. Enfoque: optimizar Whale OS, quitar la publicidad invasiva y configurar el DNS de AdGuard en tu Sankey CLED 32SDL7 (Whale OS 10).</p>
             <p>El único recurso externo es la API de dispositivo de Whale (<code>cache.zeasn.tv</code>). Si no está disponible, la app sigue funcionando en modo demo.</p>
-            <p>Teclas del mando: flechas para moverte, OK para entrar y Atrás para volver o cerrar.</p>
-            <p class="meta">Versión 1.0.0 · Requisitos Whale TV: HTML5, MIME text/html; charset=UTF-8, navegación con 4 teclas y salida con Back.</p>
+            <p>Teclas del mando: flechas para moverte, OK para marcar o entrar y Atrás para volver o cerrar.</p>
+            <p class="meta">Versión 2.0.0 · Requisitos Whale TV: HTML5, MIME text/html; charset=UTF-8, navegación con 4 teclas y salida con Back.</p>
           </div>
         </div>
       </div>
@@ -524,10 +621,10 @@
      ================================================================ */
   var STEPS = [
     {
-      title: 'Apunta tu modelo y tu firmware',
-      text: 'Entra en Ajustes → Acerca de (o Información del sistema) y anota el modelo y la compilación. Tu Sankey CLED 32SDL7 pertenece a la familia Whale OS 10: los modelos de esa gama usan Android 13 (build TQ1A.230205.002) sobre plataformas am30ap o am30bm.',
+      title: 'Comprueba qué Whale OS llevas dentro',
+      text: 'En Inicio, esta app ya te dice si tu televisor es Whale OS sobre Android (Whale OS 10 usa Android 13) o la variante Linux. Con Android hay DNS privado y ADB; con Linux no hay ADB y el DNS se pone en el router. Si tienes dudas, mira Ajustes → Acerca de en la tele.',
       code: '',
-      tip: 'El diagnóstico de esta app ya lee la API de Whale por ti. Échale un vistazo antes de tocar el mando.'
+      tip: 'El modelo y la plataforma de tu Sankey CLED 32SDL7 los lee la API de dispositivo de Whale al abrir la app.'
     },
     {
       title: 'Activa las Opciones de desarrollador',
@@ -539,7 +636,7 @@
       title: 'Enciende la Depuración de red (ADB)',
       text: 'Vuelve a Ajustes → Opciones de desarrollador y activa «Depuración de red» o «Depuración ADB». Acepta el aviso: solo abre el puerto 5555 en tu red local, nada sale a Internet.',
       code: '',
-      tip: 'Si esa opción no existe en tu firmware, se ha ocultado a propósito: no insistas. La alternativa fiable es un box Android TV por HDMI.'
+      tip: 'Si esa opción no existe en tu firmware, se ha ocultado a propósito: no insistas. Optimiza desde Ajustes y aplica AdGuard DNS en el router.'
     },
     {
       title: 'Localiza la IP de la televisión',
@@ -555,21 +652,21 @@
     },
     {
       title: 'Lee el equipo antes de cambiar nada',
-      text: 'Estos tres comandos solo consultan: modelo, placa y versión de Android. Si es Whale OS 10, verás una build TQ1A.230205.002 y Android 13; anota lo que salga sea cual sea.',
-      code: 'adb shell getprop ro.product.model\nadb shell getprop ro.product.board\nadb shell getprop ro.build.version.release',
-      tip: 'Apunta también el resultado de getprop ro.build.fingerprint: es tu referencia para detectar cambios de firmware.'
+      text: 'Estos comandos solo consultan: modelo, versión de Android y firmware. Si es Whale OS 10 verás Android 13; anota lo que salga sea cual sea.',
+      code: 'adb shell getprop ro.product.model\nadb shell getprop ro.build.version.release\nadb shell getprop ro.build.fingerprint',
+      tip: 'Apunta también getprop ro.product.board: en Whale OS 10 suele ser am30ap o am30bm.'
     },
     {
-      title: 'Quita bloat sin root y sin miedo',
-      text: '«pm disable-user» desactiva una app solo para el usuario 0 y no toca /system; se revierte con «pm enable». Ve de una en una, empezando por telemetría o publicidad, y prueba la TV después de cada cambio.',
+      title: 'Localiza anuncios y telemetría',
+      text: 'Lista primero los paquetes de Whale y luego los que suenen a publicidad, promociones o métricas. No desactives nada que no sepas qué es, y nunca el launcher (com.zeasn.whaleos.launcher3).',
+      code: 'adb shell pm list packages | findstr /i "zeasn whale"\nadb shell pm list packages | findstr /i "ads promo track metric"',
+      tip: 'En macOS o Linux cambia findstr /i "…" por grep -i -E "…".'
+    },
+    {
+      title: 'Desactiva (y revierte) sin root',
+      text: '«pm disable-user» desactiva una app solo para el usuario 0 y no toca /system; se revierte con «pm enable». Ve de una en una y prueba la tele después de cada cambio. Aquí no se flashea nada: cambiar Whale OS por Android no es posible.',
       code: 'adb shell pm disable-user --user 0 <paquete>\nadb shell pm enable <paquete>',
-      tip: 'No desactives el launcher (com.zeasn.whaleos.launcher3) ni el paquete que resuelve el escritorio: te quedarías sin pantalla de inicio.'
-    },
-    {
-      title: 'Lo que no se puede hacer',
-      text: 'No intentes instalar otra ROM ni reemplazar Whale OS por Android: Secure Boot y AVB rechazan firmware sin firmar y no existe una imagen pública para este SoC. El intento deja el televisor sin garantía, sin Widevine (Netflix en HD) y con riesgo de ladrillo.',
-      code: '',
-      tip: 'Si algo va mal tras desactivar paquetes: ejecuta «pm enable» con el paquete afectado o haz un restablecimiento de fábrica desde Ajustes.'
+      tip: 'Si algo va mal tras desactivar paquetes: ejecuta «pm enable» con el paquete afectado o restablece de fábrica desde Ajustes.'
     }
   ];
 
@@ -590,29 +687,29 @@
       desc: 'Suele responder algo como CLED 32SDL7, SMART2KTVSE o SMART2KTV según la marca. Anota el resultado.'
     },
     {
-      cmd: 'adb shell getprop ro.product.board',
-      title: 'Ver la plataforma',
-      desc: 'Placa lógica y plataforma del televisor: en la gama Whale OS 10 es am30ap o am30bm.'
-    },
-    {
       cmd: 'adb shell getprop ro.build.version.release',
       title: 'Ver la versión de Android',
       desc: 'Si Whale OS 10 corre sobre Android 13, este comando devuelve 13. Si devuelve un error o está vacío, tu variante no es Android.'
     },
     {
-      cmd: 'adb shell getprop ro.build.fingerprint',
-      title: 'Ver el firmware completo',
-      desc: 'Identificador de compilación del firmware. Apúntalo antes de cambiar nada para saber siempre sobre qué versión estás trabajando.'
+      cmd: 'adb shell pm list packages | findstr /i "zeasn whale"',
+      title: 'Listar las apps de Whale',
+      desc: 'Muestra los paquetes con «zeasn» o «whale», incluido el launcher com.zeasn.whaleos.launcher3. En macOS o Linux cambia findstr /i "zeasn whale" por grep -i -E "zeasn|whale".'
     },
     {
-      cmd: 'adb shell pm list packages --user 0 | findstr zeasn',
-      title: 'Listar las apps de Whale (Windows)',
-      desc: 'Muestra los paquetes de Whale instalados, como el launcher com.zeasn.whaleos.launcher3. En macOS o Linux cambia findstr zeasn por grep zeasn.'
+      cmd: 'adb shell pm list packages | findstr /i "ads promo track metric"',
+      title: 'Buscar anuncios y telemetría',
+      desc: 'Filtra paquetes que suenan a publicidad, promociones, seguimiento o métricas. Los nombres varían según firmware: investiga cada uno antes de desactivarlo.'
+    },
+    {
+      cmd: 'adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME',
+      title: 'Ver qué launcher usa el escritorio',
+      desc: 'Devuelve el paquete y la actividad del escritorio actual (en Whale OS suele ser com.zeasn.whaleos.launcher3). No desactives ese paquete: te quedarías sin pantalla de inicio.'
     },
     {
       cmd: 'adb shell pm disable-user --user 0 <paquete>',
       title: 'Desactivar una app para tu usuario',
-      desc: 'Desactiva el paquete indicado sin root y sin modificar /system. Sustituye <paquete> por el nombre real, por ejemplo un servicio de telemetría. Es reversible.'
+      desc: 'Desactiva el paquete indicado sin root y sin modificar /system. Sustituye <paquete> por el nombre real, por ejemplo una app de promos o telemetría. Es reversible.'
     },
     {
       cmd: 'adb shell pm enable <paquete>',
@@ -620,9 +717,19 @@
       desc: 'Revierte al instante el comando anterior. Úsalo si la TV se comporta raro después de desactivar algo.'
     },
     {
-      cmd: 'adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME',
-      title: 'Ver qué launcher usa el escritorio',
-      desc: 'Devuelve el paquete y la actividad del escritorio actual. En Whale OS suele ser com.zeasn.whaleos.launcher3/com.zeasn.whaleos.launcher.MainActivity.'
+      cmd: 'adb shell settings put global private_dns_mode hostname',
+      title: 'Activar el DNS privado',
+      desc: 'Pone el DNS privado en modo «hostname» (nombre de proveedor), el que usa AdGuard DNS. Se aplica al instante y no hace falta reiniciar la tele.'
+    },
+    {
+      cmd: 'adb shell settings put global private_dns_specifier dns.adguard.com',
+      title: 'Apuntar al DNS de AdGuard',
+      desc: 'Fija el nombre del proveedor. dns.adguard.com es el nombre pedido; si Android lo rechazara, usa su alias actual dns.adguard-dns.com: ambos resuelven a los mismos servidores (94.140.14.14 y 94.140.15.15).'
+    },
+    {
+      cmd: 'adb shell settings get global private_dns_mode',
+      title: 'Comprobar el DNS privado',
+      desc: 'Debe responder «hostname». Para ver el nombre configurado usa settings get global private_dns_specifier. Para desactivarlo: settings put global private_dns_mode off.'
     },
     {
       cmd: 'adb disconnect',
@@ -631,18 +738,133 @@
     }
   ];
 
-  var API_STATE_TEXT = {
-    loading: 'Consultando…',
-    ready: 'Activa',
-    timeout: 'Sin respuesta (modo demo)',
-    error: 'No disponible',
-    off: '—'
+  var TASKS = {
+    optimize: [
+      {
+        title: 'Borra las apps que no usas',
+        desc: 'Cada app ocupa RAM y almacenamiento y muchas arrancan solas. Desinstala las que no abras en un mes desde Ajustes → Aplicaciones o el launcher, y deja libre al menos un 10-15 % del almacenamiento.',
+        code: '',
+        tip: 'No hay apps «limpiadoras» que hagan magia: Whale OS no instala APKs y las de su tienda no tocan el sistema.'
+      },
+      {
+        title: 'Quita banners y recomendaciones del escritorio',
+        desc: 'Ajustes → Inicio o Pantalla de inicio: desactiva recomendaciones, «contenido destacado» y filas promocionales que no uses. Menos tarjetas que cargar es escritorio más rápido y menos anuncios.',
+        code: '',
+        tip: 'Los nombres exactos cambian según firmware; si no aparece, busca también en Ajustes → Privacidad.'
+      },
+      {
+        title: 'Desactiva anuncios personalizados',
+        desc: 'Ajustes → Privacidad: apaga «Anuncios personalizados» o «Anuncios basados en intereses» y restablece el identificador de publicidad si aparece.',
+        code: '',
+        tip: 'Esto no quita los huecos de anuncios del launcher, pero deja de usarse tu historial para llenarlos.'
+      },
+      {
+        title: 'Baja animaciones y procesos en segundo plano',
+        desc: 'Con las Opciones de desarrollador activas: pon la escala de animación de ventana y transición en 0,5x o desactivada, y elige un límite bajo en «Límite de procesos en segundo plano».',
+        code: '',
+        tip: 'Si tu firmware no muestra esas opciones, sáltate esta tarea: no inventes comandos.'
+      },
+      {
+        title: 'Usa cable o Wi-Fi de 5 GHz',
+        desc: 'El streaming en 4K y los menús cargan más rápido con Ethernet o 5 GHz que con un 2,4 GHz saturado. En Ajustes → Red puedes ver la señal y cambiar de red.',
+        code: '',
+        tip: 'Un router lejos o con muchos vecinos en el mismo canal es la causa número uno de cortes.'
+      },
+      {
+        title: 'Configura el DNS de AdGuard',
+        desc: 'AdGuard DNS bloquea anuncios y rastreadores antes de que se descarguen: menos conexiones basura y páginas más ligeras. En la tele con DNS privado (opciones A o B) o en el router (opción C).',
+        code: '',
+        tip: 'En la pantalla «DNS AdGuard» tienes el paso a paso y los datos exactos.'
+      },
+      {
+        title: 'Quita apps de promos y telemetría por ADB',
+        desc: 'Si tu tele es Android por dentro, lista los paquetes sospechosos y desactiva con pm disable-user los de publicidad o métricas. Reversible con pm enable.',
+        code: 'adb shell pm list packages | findstr /i "ads promo track metric"\nadb shell pm disable-user --user 0 <paquete>',
+        tip: 'Nunca desactives el launcher (com.zeasn.whaleos.launcher3) ni el sistema.'
+      },
+      {
+        title: 'Reinicia y comprueba',
+        desc: 'Tras los cambios, apaga y enciende la tele (no solo reposo) y fíjate en el arranque y los menús. Si algo falla, reactiva el último paquete desactivado o restablece ajustes de fábrica.',
+        code: '',
+        tip: 'Apunta lo que cambias: esta app guarda tus tareas, no lo que tocas en la tele.'
+      }
+    ],
+    ads: [
+      {
+        title: 'Apaga los anuncios personalizados',
+        desc: 'Ajustes → Privacidad: desactiva «Anuncios personalizados» o «basados en intereses» y restablece o elimina el identificador de publicidad. Dejarán de usar tu historial para elegir anuncios.',
+        code: '',
+        tip: 'Los nombres varían según firmware; busca cualquier opción con «anuncio» o «publicidad».'
+      },
+      {
+        title: 'Desactiva recomendaciones y promos del inicio',
+        desc: 'Ajustes → Inicio o Pantalla de inicio: apaga recomendaciones y «contenido destacado». Es lo que llena el launcher de tarjetas y banners promocionales.',
+        code: '',
+        tip: 'Algunos firmwares no dejan apagarlas todas: esas quedan como hueco aunque el DNS bloquee su contenido.'
+      },
+      {
+        title: 'Desactiva el reconocimiento de contenido',
+        desc: 'Ajustes → Privacidad → «Reconocimiento de contenido» o «Interacción de contenido» (ACR): si está, desactívalo. Analiza lo que ves para publicidad personalizada.',
+        code: '',
+        tip: 'Si tu firmware no tiene esa opción, no hay nada que activar: pasa a la siguiente tarea.'
+      },
+      {
+        title: 'Bloquea la publicidad con AdGuard DNS',
+        desc: 'AdGuard DNS corta dominios de anuncios y rastreadores antes de que la tele se conecte. Aplícalo en la tele (DNS privado) o en el router para toda la casa.',
+        code: '',
+        tip: 'En «DNS AdGuard» tienes los tres métodos y los datos: dns.adguard.com, 94.140.14.14 y 94.140.15.15.'
+      },
+      {
+        title: 'Desactiva apps de anuncios y telemetría por ADB',
+        desc: 'Con la depuración de red activa, busca paquetes con pinta de publicidad o métricas y desactívalos con pm disable-user. No toques el launcher ni el sistema.',
+        code: 'adb shell pm list packages | findstr /i "ads promo track metric"\nadb shell pm disable-user --user 0 <paquete>\nadb shell pm enable <paquete>',
+        tip: 'Un paquete por vez y comprueba la tele después de cada uno.'
+      },
+      {
+        title: 'Lo que no se puede quitar sin root',
+        desc: 'Los huecos publicitarios integrados en el propio launcher o firmware siguen ahí aunque bloquees sus anuncios (quedan vacíos o con la promo local). No hay forma limpia de reescribir el launcher sin root, y meter APKs o ROMs no es posible en Whale OS.',
+        code: '',
+        tip: 'La publicidad dentro de apps (YouTube y similares) se evita con AdGuard DNS o desde la propia app; no instales «apps milagro».'
+      }
+    ]
   };
+
+  var TASKS_KEY = 'whalePanel.tasks.v1';
+
+  function loadTasks() {
+    var out = {};
+    try {
+      var raw = window.localStorage.getItem(TASKS_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') { out = parsed; }
+      }
+    } catch (e) { /* almacenamiento no disponible */ }
+    return out;
+  }
+
+  var taskDone = loadTasks();
+
+  function saveTasks() {
+    try { window.localStorage.setItem(TASKS_KEY, JSON.stringify(taskDone)); } catch (e) {}
+  }
+
+  function taskKey(kind, i) { return kind + ':' + i; }
+
+  function isTaskDone(kind, i) { return !!taskDone[taskKey(kind, i)]; }
+
+  function countDone(kind) {
+    var n = 0;
+    for (var i = 0; i < TASKS[kind].length; i++) {
+      if (isTaskDone(kind, i)) { n += 1; }
+    }
+    return n;
+  }
 
   /* ================================================================
      Estado
      ================================================================ */
-  var state = { view: 'home', step: 0, cmd: 0, overlay: false };
+  var state = { view: 'home', step: 0, cmd: 0, overlay: false, task: { optimize: 0, ads: 0 } };
   var device = { api: null, apiState: 'loading' };
 
   /* ================================================================
@@ -658,7 +880,6 @@
     device.api = info;
     device.apiState = 'ready';
     renderHome();
-    renderDevice();
   }
 
   function tryReadGlobalDevice() {
@@ -675,7 +896,6 @@
     if (device.apiState === 'ready' && !force) { return; }
     device.apiState = 'loading';
     renderHome();
-    renderDevice();
 
     if (!tryReadGlobalDevice()) {
       var s = document.createElement('script');
@@ -693,7 +913,6 @@
         if (device.apiState === 'loading') {
           device.apiState = 'error';
           renderHome();
-          renderDevice();
         }
       };
       document.head.appendChild(s);
@@ -708,7 +927,6 @@
         if (device.apiState === 'loading') {
           device.apiState = 'timeout';
           renderHome();
-          renderDevice();
         }
       }
     }, 300);
@@ -774,19 +992,12 @@
     var knownOs = capOs !== '—';
     if ((knownOs && /android|aosp|google/i.test(capOs)) || (!knownOs && ua.android)) {
       var vAndroid = '';
-      if (knownOs && capOs.toLowerCase() !== 'android') { vAndroid = ''; }
       if (ua.android) { vAndroid = ' ' + ua.android; }
       return {
         kind: 'ok',
-        kicker: 'COMPATIBLE CON ADB',
-        title: 'Whale OS sobre Android' + vAndroid,
-        text: 'Tu televisor lleva Android por dentro' + (vAndroid ? ' (Android' + vAndroid + ')' : '') + '. Eso significa que Ajustes puede esconder las «Opciones de desarrollador» y la depuración de red (ADB, puerto 5555), la vía segura para instalar apps y quitar bloat.',
-        list: [
-          'Ajustes → Acerca de → pulsa 7 veces en «Compilación».',
-          'Opciones de desarrollador → activa la Depuración de red.',
-          'Conéctate desde el PC con adb connect IP:5555.'
-        ],
-        action: { label: 'Abrir la guía ADB', view: 'guide' }
+        kicker: 'WHALE OS SOBRE ANDROID',
+        title: 'Listo para optimizar a fondo',
+        text: 'Tu televisor lleva Android' + vAndroid + ' por dentro. Puedes usar el DNS privado de AdGuard, las Opciones de desarrollador y ADB por red para quitar anuncios y telemetría sin root.'
       };
     }
     if (knownOs && /linux|tizen|webos|rtos/i.test(capOs)) {
@@ -794,26 +1005,14 @@
         kind: 'warn',
         kicker: 'VARIANTE LINUX',
         title: 'Whale OS sin Android dentro',
-        text: 'La API de Whale informa «' + capOs + '». En esta variante no existe el modo desarrollador de Android ni ADB, así que no hay ajustes ocultos que activar. La alternativa fiable es conectar un box o stick Android TV por HDMI.',
-        list: [
-          'Un box Android TV por HDMI te da Android real, con Play Store y Widevine.',
-          'Conserva la TV tal cual: lo que funciona en Whale OS (HTML5) sigue usándose.',
-          'No intentes flashear: Secure Boot rechaza firmware sin firmar.'
-        ],
-        action: null
+        text: 'Esta variante no lleva Android: no hay ADB ni DNS privado en la tele. Aun así puedes apagar anuncios personalizados y recomendaciones en Ajustes y poner AdGuard DNS en el router, que cubre la tele y toda la casa.'
       };
     }
     return {
       kind: 'demo',
       kicker: 'MODO DEMO',
       title: 'No parece una TV Whale',
-      text: 'La API de dispositivo de Whale no respondió y este navegador no se identifica como Whale OS. Así se verá también en un PC o en el emulador: puedes probar toda la app con las flechas, OK y Atrás.',
-      list: [
-        'En tu Sankey real, este panel se rellena con la API de Whale.',
-        'Recorre «Guía ADB» y «Comandos» para ver el contenido.',
-        'El reloj y la configuración de esta app ya funcionan.'
-      ],
-      action: { label: 'Abrir la guía ADB', view: 'guide' }
+      text: 'La API de dispositivo de Whale no respondió y este navegador no se identifica como Whale OS. Así se verá también en un PC: puedes recorrer toda la app con las flechas, OK y Atrás.'
     };
   }
 
@@ -833,14 +1032,18 @@
     chips.innerHTML = '';
     var model = cleanValue(apiVal('Product.model') !== '' ? apiVal('Product.model') : ua.model);
     if (model === '—' && ua.brand) { model = ua.brand; }
+    var brand = cleanValue(apiVal('Channel.brand') !== '' ? apiVal('Channel.brand') : ua.brand);
+    if (model !== '—' && brand !== '—' && model.toLowerCase().indexOf(brand.toLowerCase()) === -1) { model = brand + ' ' + model; }
     var system = cleanValue(apiVal('Capability.os'));
+    if (system !== '—' && /android/i.test(system) && ua.android) { system = system + ' ' + ua.android; }
     if (system === '—') { system = ua.android ? 'Android ' + ua.android : (device.apiState === 'ready' ? '—' : '…'); }
-    var whale = ua.whale ? (ua.whale === 'sí' ? 'Detectado' : 'WhaleTV ' + ua.whale) : '—';
-    var firmware = cleanValue(apiVal('Product.firmwareVersion'));
-    if (firmware === '—') { firmware = cleanValue(apiVal('Product.firmwareComponentID')); }
-    if (firmware === '—') { firmware = cleanValue(ua.firmware); }
 
-    var chipData = [['Modelo', model], ['Sistema', system], ['Whale', whale], ['Firmware', firmware]];
+    var chipData = [
+      ['Modelo', model],
+      ['Sistema', system],
+      ['Optimizar', countDone('optimize') + ' de ' + TASKS.optimize.length],
+      ['Anuncios', countDone('ads') + ' de ' + TASKS.ads.length]
+    ];
     for (var i = 0; i < chipData.length; i++) {
       var wrap = document.createElement('div');
       wrap.className = 'chip';
@@ -856,84 +1059,102 @@
   }
 
   /* ================================================================
-     Render: mi televisor
+     Render: tareas (Optimizar y Anuncios)
      ================================================================ */
-  function appendRow(panel, name, value, mono) {
-    var row = document.createElement('div');
-    row.className = 'row';
-    var n = document.createElement('span');
-    n.className = 'row-name';
-    n.textContent = name;
-    var val = document.createElement('span');
-    val.className = 'row-val' + (mono ? ' mono' : '');
-    val.textContent = value;
-    row.appendChild(n);
-    row.appendChild(val);
-    panel.appendChild(row);
+  var TASK_UI = {
+    optimize: { list: 'opt-list', count: 'opt-count', kicker: 'opt-kicker', title: 'opt-title', desc: 'opt-desc', code: 'opt-code', tip: 'opt-tip', tipText: 'opt-tip-text', toggle: 'opt-toggle' },
+    ads: { list: 'ads-list', count: 'ads-count', kicker: 'ads-kicker', title: 'ads-title', desc: 'ads-desc', code: 'ads-code', tip: 'ads-tip', tipText: 'ads-tip-text', toggle: 'ads-toggle' }
+  };
+
+  function buildTaskList(kind) {
+    var ui = TASK_UI[kind];
+    var list = byId(ui.list);
+    list.innerHTML = '';
+    var arr = TASKS[kind];
+    for (var i = 0; i < arr.length; i++) {
+      var item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'task-item focusable';
+      item.setAttribute('data-index', String(i));
+      item.setAttribute('data-task-kind', kind);
+      item.setAttribute('data-task', kind + ':' + i);
+      item.setAttribute('role', 'option');
+      var num = document.createElement('span');
+      num.className = 'num';
+      num.textContent = pad2(i + 1);
+      var lbl = document.createElement('span');
+      lbl.className = 'lbl';
+      lbl.textContent = arr[i].title;
+      var mark = document.createElement('span');
+      mark.className = 'mark';
+      mark.textContent = '✓';
+      item.appendChild(num);
+      item.appendChild(lbl);
+      item.appendChild(mark);
+      list.appendChild(item);
+    }
+    showTask(kind, 0);
+    updateTaskCount(kind);
   }
 
-  function renderDevice() {
-    var ua = parseUA();
-    var panel = byId('info-panel');
-    panel.innerHTML = '';
+  function updateTaskCount(kind) {
+    var ui = TASK_UI[kind];
+    byId(ui.count).textContent = countDone(kind) + ' de ' + TASKS[kind].length;
+  }
 
-    var brandModel = ua.brand && ua.model ? ua.brand + ' · ' + ua.model : (ua.model || '—');
-    var fw = cleanValue(apiVal('Product.firmwareVersion'));
-    if (fw === '—') { fw = cleanValue(apiVal('Product.firmwareComponentID')); }
-    if (fw === '—') { fw = cleanValue(ua.firmware); }
-    var engine = cleanValue(apiVal('Capability.browserEngine'));
-    if (ua.chrome) { engine = (engine === '—' ? '' : engine + ' · ') + 'Chrome ' + ua.chrome; }
-    if (!engine) { engine = '—'; }
-    var whaleUa = ua.whale ? (ua.whale === 'sí' ? 'Detectado' : 'WhaleTV/' + ua.whale) : '—';
+  function showTask(kind, i) {
+    var ui = TASK_UI[kind];
+    var arr = TASKS[kind];
+    if (!arr || !ui) { return; }
+    if (i < 0) { i = 0; }
+    if (i > arr.length - 1) { i = arr.length - 1; }
+    state.task[kind] = i;
+    var t = arr[i];
+    byId(ui.kicker).textContent = 'TAREA ' + pad2(i + 1) + ' DE ' + pad2(arr.length);
+    byId(ui.title).textContent = t.title;
+    byId(ui.desc).textContent = t.desc;
+    var code = byId(ui.code);
+    if (t.code) { code.textContent = t.code; code.hidden = false; } else { code.textContent = ''; code.hidden = true; }
+    var tip = byId(ui.tip);
+    if (t.tip) { byId(ui.tipText).textContent = t.tip; tip.hidden = false; } else { tip.hidden = true; }
+    byId(ui.toggle).textContent = isTaskDone(kind, i) ? 'Marcar como pendiente' : 'Marcar como hecha';
 
-    var rows = [
-      ['Sistema (API Whale)', cleanValue(apiVal('Capability.os')), false],
-      ['Marca (API Whale)', cleanValue(apiVal('Channel.brand')), false],
-      ['Fabricante (API Whale)', cleanValue(apiVal('Channel.vendor')), false],
-      ['Modelo (API Whale)', cleanValue(apiVal('Product.model')), false],
-      ['Plataforma', cleanValue(apiVal('Product.platform')), true],
-      ['Firmware', fw, true],
-      ['Modelo (User-Agent)', brandModel, false],
-      ['Whale TV (User-Agent)', whaleUa, false],
-      ['Android (User-Agent)', ua.android ? ua.android : '—', false],
-      ['Motor del navegador', engine, false],
-      ['Pantalla', window.innerWidth + ' × ' + window.innerHeight + ' px', false],
-      ['Conexión', (typeof navigator.onLine === 'boolean' ? (navigator.onLine ? 'En línea' : 'Sin conexión') : '—'), false],
-      ['API de dispositivo', API_STATE_TEXT[device.apiState] || '—', false]
-    ];
-    for (var i = 0; i < rows.length; i++) {
-      appendRow(panel, rows[i][0], rows[i][1], rows[i][2]);
+    var items = byId(ui.list).querySelectorAll('.task-item');
+    for (var k = 0; k < items.length; k++) {
+      var idx = parseIntOr(items[k].getAttribute('data-index'), 0);
+      items[k].className = 'task-item focusable' + (isTaskDone(kind, idx) ? ' is-done' : '');
+      items[k].setAttribute('aria-selected', idx === i ? 'true' : 'false');
     }
+  }
 
-    var uaLine = document.createElement('p');
-    uaLine.className = 'ua';
-    uaLine.textContent = 'User-Agent: ' + (ua.raw || 'no disponible');
-    panel.appendChild(uaLine);
+  function toggleTask(kind, i) {
+    var arr = TASKS[kind];
+    if (!arr) { return; }
+    i = parseIntOr(i, 0);
+    if (i < 0 || i >= arr.length) { return; }
+    var k = taskKey(kind, i);
+    if (taskDone[k]) { delete taskDone[k]; } else { taskDone[k] = true; }
+    saveTasks();
+    showTask(kind, i);
+    updateTaskCount(kind);
+    renderHome();
+  }
 
-    var v = verdict();
-    var box = byId('verdict');
-    box.className = 'panel verdict' + (v.kind === 'ok' ? ' is-ok' : v.kind === 'warn' ? ' is-warn' : ' is-demo');
-    byId('verdict-kicker').textContent = v.kicker;
-    byId('verdict-title').textContent = v.title;
-    byId('verdict-text').textContent = v.text;
-
-    var list = byId('verdict-list');
-    list.innerHTML = '';
-    for (var j = 0; j < v.list.length; j++) {
-      var li = document.createElement('li');
-      li.textContent = v.list[j];
-      list.appendChild(li);
+  function resetTasks() {
+    taskDone = {};
+    saveTasks();
+    for (var kind in TASK_UI) {
+      if (TASK_UI.hasOwnProperty(kind)) {
+        showTask(kind, state.task[kind] || 0);
+        updateTaskCount(kind);
+      }
     }
+    renderHome();
+  }
 
-    var actions = byId('verdict-actions');
-    actions.innerHTML = '';
-    if (v.action) {
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'btn btn-primary focusable';
-      btn.textContent = v.action.label;
-      btn.setAttribute('data-go', v.action.view);
-      actions.appendChild(btn);
+  function renderAllTasks() {
+    for (var kind in TASK_UI) {
+      if (TASK_UI.hasOwnProperty(kind)) { buildTaskList(kind); }
     }
   }
 
@@ -1028,7 +1249,9 @@
      ================================================================ */
   var HINT_EXTRA = {
     home: '',
-    device: '',
+    optimize: '▲ ▼ eligen tarea · OK la marca',
+    ads: '▲ ▼ eligen tarea · OK la marca',
+    dns: '▲ ▼ desplazan la página',
     guide: '◀ ▶ o CH+ / CH− cambian de paso',
     cmds: '▲ ▼ eligen comando',
     settings: ''
@@ -1054,7 +1277,6 @@
     }
     state.view = name;
     byId('hint-extra').textContent = HINT_EXTRA[name] || '';
-    if (name === 'device') { renderDevice(); }
     if (name === 'home') { renderHome(); }
     if (name === 'guide') { renderStep(); }
     if (name === 'settings') { applySettings(); }
@@ -1287,11 +1509,15 @@
     var go = null;
     var view = null;
     var setting = null;
+    var taskToggle = null;
+    var taskItem = null;
     while (node && node !== document) {
       if (node.getAttribute) {
         if (!go) { go = node.getAttribute('data-go'); }
         if (!view) { view = node.getAttribute('data-view'); }
         if (!setting) { setting = node.getAttribute('data-setting'); }
+        if (!taskToggle) { taskToggle = node.getAttribute('data-tasktoggle'); }
+        if (!taskItem) { taskItem = node.getAttribute('data-task-kind') ? node : null; }
       }
       node = node.parentNode;
     }
@@ -1302,6 +1528,14 @@
       showView(view, { fromMenu: true });
       return;
     }
+    if (taskToggle) { toggleTask(taskToggle, state.task[taskToggle] || 0); return; }
+    if (taskItem) {
+      var tk = taskItem.getAttribute('data-task-kind');
+      var ti = parseIntOr(taskItem.getAttribute('data-index'), 0);
+      showTask(tk, ti);
+      toggleTask(tk, ti);
+      return;
+    }
     if (setting) { toggleSetting(setting); }
   }, false);
 
@@ -1309,6 +1543,9 @@
     var t = e.target;
     if (t && t.className && String(t.className).indexOf('cmd-item') >= 0) {
       showCommand(parseIntOr(t.getAttribute('data-index'), 0));
+    }
+    if (t && t.getAttribute && t.getAttribute('data-task-kind')) {
+      showTask(t.getAttribute('data-task-kind'), parseIntOr(t.getAttribute('data-index'), 0));
     }
     if (t && t.scrollIntoView) {
       try { t.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
@@ -1326,32 +1563,26 @@
       byId('set-reset-val').textContent = 'Hecho ✓';
       window.setTimeout(function () { byId('set-reset-val').textContent = '↺ Aplicar'; }, 1400);
     }
+    if (name === 'progress') {
+      resetTasks();
+      byId('set-progress-val').textContent = 'Hecho ✓';
+      window.setTimeout(function () { byId('set-progress-val').textContent = '↺ Borrar'; }, 1400);
+    }
   }
 
   byId('step-prev').addEventListener('click', function () { setStep(state.step - 1); });
   byId('step-next').addEventListener('click', function () { setStep(state.step + 1); });
   byId('exit-cancel').addEventListener('click', closeExit);
   byId('exit-ok').addEventListener('click', exitApp);
-  byId('refresh-btn').addEventListener('click', function () {
-    initDeviceApi(true);
-    byId('refresh-btn').textContent = 'Lectura actualizada ✓';
-    window.setTimeout(function () { byId('refresh-btn').textContent = 'Actualizar lectura'; }, 1400);
-  });
-
-  window.addEventListener('resize', function () {
-    if (state.view === 'device') { renderDevice(); }
-  });
-  window.addEventListener('online', function () { if (state.view === 'device') { renderDevice(); } });
-  window.addEventListener('offline', function () { if (state.view === 'device') { renderDevice(); } });
 
   /* ================================================================
      Arranque
      ================================================================ */
   buildCommands();
+  renderAllTasks();
   applySettings();
   renderStep();
   renderHome();
-  renderDevice();
   renderClock();
   window.setInterval(renderClock, 10000);
 
