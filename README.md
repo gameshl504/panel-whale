@@ -5,11 +5,17 @@
 Te cuento de dónde sale esto. Un día me preguntaste si se podía meter Android
 en tu tele y quitar Whale OS. Lo miré y la respuesta honesta es que no: Whale
 OS va firmado, Secure Boot y AVB rechazan cualquier firmware que no sea el
-suyo y no hay ninguna ROM pública. Pero tu tele (una Sankey CLED 32SDL7 con
-Whale OS 10) lleva Android 13 por dentro y deja activar las Opciones de
-desarrollador y ADB por red. Con eso sí se puede hacer algo: una app HTML5 para
-el portal de desarrolladores de Whale que reúne en un solo sitio lo de
-optimizar la tele, quitar la publicidad y poner el DNS de AdGuard.
+suyo y no hay ninguna ROM pública.
+
+Así que hice lo que sí se puede: una app HTML5 para el portal de desarrolladores
+de Whale que reúne en un solo sitio lo de optimizar la tele, quitar la
+publicidad y poner el DNS de AdGuard. Y cuando la abriste en tu Sankey CLED
+32SDL7, la API de dispositivo de Whale dijo que tu tele es la **variante Linux**
+de Whale OS. Eso lo cambia todo: no lleva Android dentro, no hay «Acerca de»,
+ni Opciones de desarrollador, ni ADB, ni DNS privado, y en Ajustes tampoco
+aparecen interruptores de anuncios o recomendaciones. Por eso la app lee la API,
+detecta tu variante y te enseña solo lo que sirve: AdGuard DNS en el router
+(94.140.14.14 y 94.140.15.15), que cubre la tele y toda la casa.
 
 Me puse, la hice paso a paso en un único `index.html` y te la dejo aquí. Si te
 sirve, coge lo que quieras.
@@ -18,13 +24,13 @@ sirve, coge lo que quieras.
 
 | Pantalla | Lo que hace |
 | --- | --- |
-| **Inicio** | Te dice en vivo si tu tele es Whale OS sobre Android (hay ADB y DNS privado), la variante Linux (el DNS va en el router) o si estás en modo demo. Lee la API de dispositivo de Whale y el User-Agent. |
-| **Analizar** | Pulsas **Analizar mi TV**, te dice si es compatible y te enseña la lista de cambios posibles con su riesgo. Tú marcas con OK solo lo que quieras y el botón **Confirmar y ver comandos** se activa cuando hay algo marcado: entonces sale el plan con los comandos exactos y cómo deshacer cada uno. La app no ejecuta nada. |
+| **Inicio** | Te dice en vivo si tu tele es Whale OS sobre Android (hay ADB y DNS privado), la variante Linux (no hay nada de eso y el DNS va en el router) o si estás en modo demo. Lee la API de dispositivo de Whale y el User-Agent. |
+| **Analizar** | Pulsas **Analizar mi TV**, te dice si es compatible y te enseña la lista de cambios posibles con su riesgo. Tú marcas con OK solo lo que quieras y el botón **Confirmar y ver comandos** se activa cuando hay algo marcado: entonces sale el plan con los comandos exactos y cómo deshacer cada uno. La app no ejecuta nada. En la variante Linux la lista se queda en la opción del router. |
 | **Optimizar** | 8 tareas seguras y reversibles: borrar apps que no usas, quitar banners y recomendaciones del escritorio, apagar anuncios personalizados, bajar animaciones y procesos en segundo plano, cable o 5 GHz, AdGuard DNS, quitar apps de promos o telemetría por ADB y reiniciar para comprobar. |
 | **Anuncios** | 6 tareas contra la publicidad invasiva: anuncios personalizados, promos del inicio, reconocimiento de contenido (ACR), bloquear anuncios con AdGuard DNS, apagar paquetes de anuncios o telemetría por ADB y qué no se puede tocar sin root. |
-| **DNS AdGuard** | Qué hace AdGuard DNS y tres formas de ponerlo: en la tele con `dns.adguard.com` (el alias actual es `dns.adguard-dns.com`), por ADB con `private_dns_mode hostname` y `private_dns_specifier dns.adguard.com`, o en el router con `94.140.14.14` y `94.140.15.15`. También las variantes Family y sin filtro, DoH y cómo comprobar con `nslookup`. |
-| **Guía ADB** | 8 pasos para Whale OS 10 (Android 13): activar Opciones de desarrollador, Depuración de red en el 5555, encontrar la IP, conectar desde el PC, leer el equipo, localizar anuncios y telemetría y apagar o volver a encender con `pm disable-user` / `pm enable`. |
-| **Comandos** | 13 comandos ADB para copiar: conectar, comprobar, modelo, versión de Android, listar paquetes de Whale, buscar anuncios y telemetría, launcher actual, desactivar y reactivar paquetes, DNS privado y desconectar. |
+| **DNS AdGuard** | Qué hace AdGuard DNS y tres formas de ponerlo: en la tele con `dns.adguard.com` (el alias actual es `dns.adguard-dns.com`), por ADB con `private_dns_mode hostname` y `private_dns_specifier dns.adguard.com`, o en el router con `94.140.14.14` y `94.140.15.15`. También las variantes Family y sin filtro, DoH y cómo comprobar con `nslookup`. Con el aviso de variante Linux delante, las opciones A y B se ocultan y queda la del router. |
+| **Guía ADB** | 8 pasos para Whale OS con Android (Android 13): activar Opciones de desarrollador, Depuración de red en el 5555, encontrar la IP, conectar desde el PC, leer el equipo, localizar anuncios y telemetría y apagar o volver a encender con `pm disable-user` / `pm enable`. En la variante Linux se cambia por un aviso de que no aplica. |
+| **Comandos** | 13 comandos ADB para copiar: conectar, comprobar, modelo, versión de Android, listar paquetes de Whale, buscar anuncios y telemetría, launcher actual, desactivar y reactivar paquetes, DNS privado y desconectar. En la variante Linux también se cambia por un aviso. |
 | **Ajustes** | Texto grande, reloj en 12 o 24 h, restablecer ajustes y borrar el progreso. Todo se guarda en `localStorage`. |
 
 ## 🛠️ Cómo la hice, paso a paso
@@ -33,30 +39,37 @@ sirve, coge lo que quieras.
    quitar Whale OS y poner Android. Lo comprobé y no: el firmware va firmado y
    no hay forma pública de flashearlo. Te lo dije tal cual en vez de darte
    falsas esperanzas.
-2. **El plan B.** Tu Sankey lleva Android 13 por dentro. Eso abre dos puertas
-   que sí existen: el DNS privado de Android y ADB por red. Con esas dos se
-   pueden quitar anuncios, apagar telemetría y optimizar el sistema sin root.
-   Lo junté todo en una app para el portal de Whale.
-3. **Un solo archivo.** Todo vive en `index.html`: HTML, CSS y JavaScript
+2. **El plan B.** Con Android hay dos puertas que sí existen: el DNS privado
+   de Android y ADB por red. Con esas dos se pueden quitar anuncios, apagar
+   telemetría y optimizar el sistema sin root. Lo junté todo en una app para el
+   portal de Whale.
+3. **La variante Linux.** Cuando la app leyó tu Sankey de verdad, la API de
+   dispositivo dijo que es Whale OS sin Android. Ahí no hay Opciones de
+   desarrollador, ni ADB, ni DNS privado; y tu menú de Ajustes no trae
+   interruptores de anuncios ni de recomendaciones. Así que la app se adapta a
+   lo que responde la tele: en la variante Linux esconde la Guía ADB, los
+   Comandos y las opciones A y B del DNS, y deja solo el DNS en el router con
+   su aviso.
+4. **Un solo archivo.** Todo vive en `index.html`: HTML, CSS y JavaScript
    juntos, sin librerías ni nada que descargar. El único recurso externo es la
    API de dispositivo de Whale (`cache.zeasn.tv`), y si no responde la app
    sigue funcionando en modo demo.
-4. **Que se maneje con el mando.** Flechas para moverte, OK para marcar,
+5. **Que se maneje con el mando.** Flechas para moverte, OK para marcar,
    Atrás para volver. El foco es un marco amarillo que se ve de lejos, el texto
    se lee desde el sofá y la salida usa `SmartTvA_API.exit()` si existe o
    `window.close()` si no.
-5. **Nada sin confirmar.** La pantalla **Analizar** es la que más pensé. La
+6. **Nada sin confirmar.** La pantalla **Analizar** es la que más pensé. La
    lista de cambios no viene marcada de fábrica: tú eliges, el botón de
    confirmar está apagado hasta que marcas algo y, cuando confirmas, solo
    aparece un plan de texto con los comandos para pegar tú en el PC. Así no
    hay forma de que la app toque la tele por su cuenta.
-6. **Modo demo para el PC.** Si la abro en el ordenador, o en una tele que no
-   es Android, lo dice claro y deja explorar la lista sin inventarse datos.
-   Los nombres de paquetes son ejemplos hasta leerlos en la tele real.
-7. **Pruebas y capturas.** Monté 14 pruebas automáticas en Chrome con
+7. **Modo demo para el PC.** Si la abro en el ordenador, lo dice claro y deja
+   explorar la lista sin inventarse datos. Los nombres de paquetes son ejemplos
+   hasta leerlos en la tele real.
+8. **Pruebas y capturas.** Monté 14 pruebas automáticas en Chrome con
    Playwright (`test_panel.py`) y un script que saca capturas de las 8
    pantallas en modo tele y modo demo (`capturas.py`).
-8. **Pruebas de campo.** Para no fiarme solo de las pruebas automáticas hice
+9. **Pruebas de campo.** Para no fiarme solo de las pruebas automáticas hice
    `pruebas_campo.py`: abre la app como si fuera la tele y como un PC, mide
    tiempos, cuenta las peticiones externas y pregunta de verdad al DNS de
    AdGuard.
@@ -126,9 +139,9 @@ Esto es lo que salió en las últimas pasadas, con números:
 | Comprobación | Resultado |
 | --- | --- |
 | Cabeceras del servidor | `200`, `text/html; charset=UTF-8`, `X-Content-Type-Options: nosniff` |
-| Peso | 95 067 bytes de HTML UTF-8 válido (92,8 KB) |
-| Carga como tele | entre 1,2 y 3,7 s hasta tener veredicto (el portal pide menos de 12 s) |
-| Carga como PC | 0,7–0,9 s, veredicto «MODO DEMO» |
+| Peso | 101 088 bytes de HTML UTF-8 válido (98,7 KB) |
+| Carga como tele | 1,1 s en la última pasada (el portal pide menos de 12 s) |
+| Carga como PC | 0,9 s, veredicto «MODO DEMO» |
 | Peticiones externas | ninguna cuando la API de dispositivo ya está; en el PC solo se intenta `cache.zeasn.tv` |
 | Analizar en la tele | dice «Compatible», «Confirmar» sigue apagado sin marcar nada y el plan muestra los comandos del DNS y cómo deshacerlo |
 | Analizar en el PC | avisa de que no es una TV Whale y deja explorar la lista |
@@ -137,7 +150,8 @@ Esto es lo que salió en las últimas pasadas, con números:
 | Bloqueo de anuncios | `googleads.g.doubleclick.net` → 0.0.0.0 con los dos DNS |
 | Dominio normal | `example.com` → 104.20.23.154 y 172.66.147.243 |
 | `pruebas_campo.py` | 17 OK, 0 fallos, 0 saltadas |
-| `test_panel.py` | 14 de 14 en Chrome |
+| `test_panel.py` | 14 de 14 en Chrome (incluida la variante Linux sin desbordes) |
+| Tu Sankey CLED 32SDL7 | la app da «VARIANTE LINUX»: Whale OS sin Android dentro |
 
 ## ⚠️ ¿Se puede dañar o estropear la tele?
 
@@ -145,11 +159,15 @@ Lo resumo:
 
 | Cambio | Cómo afecta a la tele | Riesgo | Cómo se deshace |
 | --- | --- | --- | --- |
-| DNS privado en AdGuard | Bloquea anuncios y rastreadores en todas las apps. Si AdGuard no responde, algunas apps no cargan | Bajo | Ajustes → Red → DNS privado → Desactivado, o `settings put global private_dns_mode off` |
-| Quitar anuncios personalizados y recomendaciones | Menos anuncios en el menú | Bajo | Se vuelve a activar en ese mismo menú |
+| DNS privado en AdGuard (solo Whale OS con Android) | Bloquea anuncios y rastreadores en todas las apps. Si AdGuard no responde, algunas apps no cargan | Bajo | Ajustes → Red → DNS privado → Desactivado, o `settings put global private_dns_mode off` |
+| Quitar anuncios personalizados y recomendaciones (si tu firmware lo trae) | Menos anuncios en el menú | Bajo | Se vuelve a activar en ese mismo menú |
 | Quitar animaciones | La tele responde un poco más rápida | Bajo | Poner las animaciones otra vez en 1.0 |
 | Apagar paquetes con `pm disable-user` | El paquete queda apagado, no borrado. Si eliges uno importante (launcher, sistema) la interfaz puede no arrancar bien | Medio | `pm enable <paquete>` o restablecer de fábrica |
-| AdGuard DNS en el router | Protege todos los aparatos de casa. No toca la tele | Bajo | Quitar el DNS en el router |
+| AdGuard DNS en el router | Protege todos los aparatos de casa. No toca la tele | Bajo | Quitar el DNS en el router. Es lo único que sirve en tu Sankey con Whale OS Linux |
+
+En tu Sankey con Whale OS sobre Linux, el único cambio posible es el DNS en el
+router: no hay ADB ni DNS privado ni interruptores de privacidad. Para eso no
+hace falta ni adb en el PC.
 
 - **Con lo que hace la app, no se daña nada**: solo lee la API de dispositivo y
   el User-Agent, no escribe en la tele ni ejecuta comandos.
@@ -163,6 +181,9 @@ Lo resumo:
 
 ## 🚫 Lo que no se puede hacer
 
+- En tu Sankey con Whale OS Linux: no hay Opciones de desarrollador, ni ADB
+  por red, ni DNS privado, y Ajustes no trae interruptores de anuncios o
+  recomendaciones. Queda AdGuard DNS en el router.
 - Quitar Whale OS y poner Android. El firmware va firmado y Secure Boot y AVB
   rechazan cualquier cosa que no sea la de Whale; además no hay ROM pública.
 - Quitar sin root los huecos de publicidad metidos en el propio firmware. Con

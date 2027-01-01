@@ -19,6 +19,7 @@
     --mono: ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", Consolas, "Courier New", monospace;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html { font-size: 1.75vmin; }
   html.is-big { font-size: 2.05vmin; }
   body {
@@ -197,6 +198,12 @@
   .dot.is-done { background: rgba(56, 189, 248, .55); }
   .dot.is-active { width: 1.45rem; background: var(--accent); }
   .guide-buttons { display: flex; margin-left: auto; }
+  .variant-na { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 1.35rem 1.75rem 1.45rem; }
+  .variant-na .eyebrow { color: #fbbf24; }
+  .variant-na h3 { font-size: 1.6rem; font-weight: 800; letter-spacing: -.015em; line-height: 1.15; margin: .45rem 0 .7rem; }
+  .variant-na p { font-size: .96rem; line-height: 1.6; color: #d6e6f3; max-width: 56rem; }
+  .variant-na p + p { margin-top: .55rem; }
+  .variant-na .na-actions { display: flex; margin-top: 1.2rem; }
 
   /* ---------- comandos ---------- */
   .cmds-layout { display: flex; flex: 1 1 auto; min-height: 0; }
@@ -256,6 +263,8 @@
   .dns-block strong { color: #7dd3fc; font-weight: 800; }
   .dns-block .step-code { margin-top: .55rem; font-size: .84rem; }
   .dns-actions { display: flex; margin-top: 1.1rem; }
+  .dns-block.is-linux-note { border-left: .22rem solid #fbbf24; padding-left: .9rem; }
+  .dns-block.is-linux-note h3 { color: #fcd34d; }
 
   /* ---------- analizar ---------- */
   .analysis-layout { display: flex; flex: 1 1 auto; min-height: 0; }
@@ -418,7 +427,7 @@
           <p class="analysis-note" id="an-note"></p>
           <dl class="chips" id="an-chips"></dl>
           <button type="button" class="btn btn-primary focusable analysis-go" id="an-run">Analizar mi TV</button>
-          <div class="an-safe">
+          <div class="an-safe" id="an-safe">
             <h3>Lo que se puede quitar sin riesgo</h3>
             <ul>
               <li>Anuncios personalizados y recomendaciones en el menú de Privacidad de la tele.</li>
@@ -432,7 +441,7 @@
           <div class="eyebrow">CONFIRMACIÓN MANUAL</div>
           <h3 class="analysis-title">Elige qué quitar</h3>
           <p class="analysis-text">Marca las acciones que quieres. Solo se incluyen en el plan las que marques con OK.</p>
-          <p class="analysis-note">Si no hay datos de tu tele (modo demo), los paquetes son ejemplos de nombre típico: verifica los tuyos con <strong>pm list packages</strong> en Comandos.</p>
+          <p class="analysis-note" id="an-demo-note">Si no hay datos de tu tele (modo demo), los paquetes son ejemplos de nombre típico: verifica los tuyos con <strong>pm list packages</strong> en Comandos.</p>
           <div id="an-list"></div>
           <button type="button" class="btn btn-primary focusable" id="an-confirm" disabled>Confirmar y ver comandos</button>
         </div>
@@ -486,13 +495,17 @@
         <p>dns.adguard.com bloquea anuncios y rastreadores antes de que lleguen a la tele. Elige la opción que tu firmware permita.</p>
       </div>
       <div class="panel dns-panel scroll-thin focusable" tabindex="0" aria-label="Datos de AdGuard DNS">
+        <div class="dns-block is-linux-note" id="dns-linux-note" hidden>
+          <h3>Tu tele lleva Whale OS sobre Linux</h3>
+          <p>La app leyó de tu televisor que no tiene Android dentro, así que no existe el «DNS privado» que usan las opciones A y B. Lo que sí funciona es poner AdGuard DNS en el router (abajo): cubre la tele y todos los aparatos de casa.</p>
+        </div>
         <div class="dns-block">
           <h3>Qué hace AdGuard DNS</h3>
           <p>Es un DNS público y gratuito que bloquea dominios de publicidad, rastreo y telemetría antes de que el televisor se conecte a ellos. No instala nada ni modifica Whale OS: solo cambia a qué servidor pregunta la tele. Los anuncios servidos desde esos dominios dejan de cargar; los huecos del launcher pueden quedar vacíos.</p>
         </div>
 
-        <div class="dns-block">
-          <h3>Opción A · DNS privado en la tele (recomendada para Whale OS 10)</h3>
+        <div class="dns-block" id="dns-a">
+          <h3>Opción A · DNS privado en la tele (solo Whale OS con Android)</h3>
           <p>En Whale OS 10 (Android 13): <strong>Ajustes → Red e Internet → DNS privado</strong>. Elige «Nombre de proveedor del DNS privado» y escribe:</p>
           <pre class="step-code">dns.adguard.com
 
@@ -501,16 +514,16 @@ dns.adguard-dns.com</pre>
           <p>Guarda y vuelve atrás. Si tu tele no muestra «DNS privado», prueba la opción B (ADB) o la C (router).</p>
         </div>
 
-        <div class="dns-block">
-          <h3>Opción B · Por ADB si Ajustes está bloqueado</h3>
+        <div class="dns-block" id="dns-b">
+          <h3>Opción B · Por ADB si Ajustes está bloqueado (solo con Android)</h3>
           <p>Con la depuración de red activa (ver «Guía ADB»), puedes fijar el DNS privado desde el ordenador:</p>
           <pre class="step-code">adb shell settings put global private_dns_mode hostname
 adb shell settings put global private_dns_specifier dns.adguard.com</pre>
           <p>Comprueba que quedó aplicado con <strong>settings get global private_dns_mode</strong> (debe decir <em>hostname</em>) y <strong>settings get global private_dns_specifier</strong> (debe devolver el nombre). Para volver atrás: <strong>settings put global private_dns_mode off</strong>.</p>
         </div>
 
-        <div class="dns-block">
-          <h3>Opción C · En el router (toda la casa)</h3>
+        <div class="dns-block" id="dns-c">
+          <h3 id="dns-c-head">Opción C · En el router (toda la casa)</h3>
           <p>Funciona siempre, también si tu Whale OS no es Android o no deja tocar el DNS privado. Entra en tu router y en el DHCP (o en el DNS manual de la tele) pon:</p>
           <pre class="step-code">DNS primario     94.140.14.14
 DNS secundario   94.140.15.15</pre>
@@ -523,7 +536,7 @@ DNS secundario   94.140.15.15</pre>
           <p>Para comprobar que está activo: en el PC, <strong>nslookup doubleclick.net</strong> debe devolver una respuesta de bloqueo (normalmente 0.0.0.0) y no la IP real; en la tele, abre un diario con anuncios y mira si ya no cargan. Si siguen apareciendo, la tele aún resuelve por el DNS del router.</p>
         </div>
 
-        <div class="dns-actions">
+        <div class="dns-actions" id="dns-actions">
           <button type="button" class="btn btn-primary focusable" data-go="cmds">Comandos ADB</button>
           <button type="button" class="btn focusable" data-go="guide">Abrir guía ADB</button>
         </div>
@@ -534,10 +547,10 @@ DNS secundario   94.140.15.15</pre>
     <section class="screen" data-screen="guide" aria-label="Guía ADB" hidden>
       <div class="screen-head">
         <h2>Guía ADB paso a paso</h2>
-        <p>Para Whale OS 10 (Android 13): activa la depuración de red y quita anuncios y telemetría sin root.</p>
+        <p id="guide-sub">Para Whale OS con Android (Android 13): activa la depuración de red y quita anuncios y telemetría sin root.</p>
         <span class="btn head-action" id="guide-count" aria-hidden="true">1 de 8</span>
       </div>
-      <div class="guide-layout">
+      <div class="guide-layout" id="guide-layout">
         <article class="panel step-card scroll-thin" id="step-card">
           <div class="step-kicker" id="step-kicker">PASO 1</div>
           <h3 class="step-title" id="step-title"></h3>
@@ -553,15 +566,25 @@ DNS secundario   94.140.15.15</pre>
           </div>
         </div>
       </div>
+      <div class="panel variant-na" id="guide-na" hidden>
+        <div class="eyebrow">NO APLICA A TU TELE</div>
+        <h3>Los pasos ADB son solo para Whale OS con Android</h3>
+        <p>La app leyó de tu televisor que Whale OS va sobre Linux. En esa variante no existen «Acerca de», «Compilación» ni «Opciones de desarrollador»: por eso no las encontrabas, y por eso tampoco hay depuración de red que activar.</p>
+        <p>Lo que sí puedes hacer: mirar en Ajustes si tu modelo trae algo de anuncios o recomendaciones (en tu Sankey no aparece) y poner AdGuard DNS en el router, que cubre la tele y toda la casa.</p>
+        <div class="na-actions">
+          <button type="button" class="btn btn-primary focusable" data-go="dns">Ver DNS AdGuard</button>
+          <button type="button" class="btn focusable" data-go="analysis">Analizar mi TV</button>
+        </div>
+      </div>
     </section>
 
     <!-- COMANDOS -->
     <section class="screen" data-screen="cmds" aria-label="Comandos ADB" hidden>
       <div class="screen-head">
         <h2>Comandos ADB</h2>
-        <p>Escríbelos en la terminal de tu ordenador (Windows, macOS o Linux), no en la televisión.</p>
+        <p id="cmds-sub">Escríbelos en la terminal de tu ordenador (Windows, macOS o Linux), no en la televisión.</p>
       </div>
-      <div class="cmds-layout">
+      <div class="cmds-layout" id="cmds-layout">
         <div class="panel cmd-list scroll-thin" id="cmd-list" role="listbox" aria-label="Lista de comandos"></div>
         <aside class="panel cmd-detail" aria-live="polite">
           <div class="cmd-detail-kicker" id="cmd-kicker">COMANDO 01</div>
@@ -570,6 +593,16 @@ DNS secundario   94.140.15.15</pre>
           <p class="cmd-detail-desc" id="cmd-desc"></p>
           <p class="cmd-detail-note">Copia el comando tal cual, sustituyendo solo lo que va entre &lt;…&gt; o la IP de ejemplo.</p>
         </aside>
+      </div>
+      <div class="panel variant-na" id="cmds-na" hidden>
+        <div class="eyebrow">NO APLICA A TU TELE</div>
+        <h3>Estos comandos son para Whale OS con Android</h3>
+        <p>Tu televisor es la variante Linux de Whale OS: no hay depuración de red ni DNS privado, y ninguno de estos comandos ADB se puede usar.</p>
+        <p>Para cortar la publicidad en tu tele, usa AdGuard DNS en el router; en tu modelo Ajustes no trae interruptores de anuncios ni de recomendaciones.</p>
+        <div class="na-actions">
+          <button type="button" class="btn btn-primary focusable" data-go="dns">Ver DNS AdGuard</button>
+          <button type="button" class="btn focusable" data-go="analysis">Analizar mi TV</button>
+        </div>
       </div>
     </section>
 
@@ -615,7 +648,8 @@ DNS secundario   94.140.15.15</pre>
         <div class="settings-col">
           <div class="panel about scroll-thin">
             <h3>Acerca de Panel Whale</h3>
-            <p>App HTML5 para el portal de desarrolladores de Whale TV: un único <code>index.html</code> estático, sin cuentas, sin anuncios y sin estadísticas. Enfoque: optimizar Whale OS, quitar la publicidad invasiva y configurar el DNS de AdGuard en tu Sankey CLED 32SDL7 (Whale OS 10).</p>
+            <p>App HTML5 para el portal de desarrolladores de Whale TV: un único <code>index.html</code> estático, sin cuentas, sin anuncios y sin estadísticas. Enfoque: optimizar Whale OS, quitar la publicidad invasiva y configurar el DNS de AdGuard en tu Sankey CLED 32SDL7.</p>
+            <p>La app lee la API de dispositivo de Whale y se adapta a tu variante: con Android enseña ADB, DNS privado y paquetes; con Linux solo deja los ajustes manuales y el DNS en el router.</p>
             <p>El único recurso externo es la API de dispositivo de Whale (<code>cache.zeasn.tv</code>). Si no está disponible, la app sigue funcionando en modo demo.</p>
             <p>Teclas del mando: flechas para moverte, OK para marcar o entrar y Atrás para volver o cerrar.</p>
             <p class="meta">Versión 2.0.0 · Requisitos Whale TV: HTML5, MIME text/html; charset=UTF-8, navegación con 4 teclas y salida con Back.</p>
@@ -974,6 +1008,7 @@ DNS secundario   94.140.15.15</pre>
     device.api = info;
     device.apiState = 'ready';
     renderHome();
+    applyVariant();
   }
 
   function tryReadGlobalDevice() {
@@ -1099,7 +1134,7 @@ DNS secundario   94.140.15.15</pre>
         kind: 'warn',
         kicker: 'VARIANTE LINUX',
         title: 'Whale OS sin Android dentro',
-        text: 'Esta variante no lleva Android: no hay ADB ni DNS privado en la tele. Aun así puedes apagar anuncios personalizados y recomendaciones en Ajustes y poner AdGuard DNS en el router, que cubre la tele y toda la casa.'
+        text: 'Esta variante no lleva Android: no hay ADB ni DNS privado en la tele, y muchos modelos tampoco traen interruptores de privacidad en Ajustes. Lo que sí funciona es AdGuard DNS en el router, que cubre la tele y toda la casa.'
       };
     }
     return {
@@ -1200,7 +1235,7 @@ DNS secundario   94.140.15.15</pre>
 
   function analysisAvailable() {
     var kind = verdict().kind;
-    var ids = kind === 'warn' ? ['privacy', 'router'] : ['privacy', 'dns', 'anim', 'bloat', 'router'];
+    var ids = kind === 'warn' ? ['router'] : ['privacy', 'dns', 'anim', 'bloat', 'router'];
     var out = [];
     for (var i = 0; i < AN_ALL.length; i++) {
       if (ids.indexOf(AN_ALL[i].id) >= 0) { out.push(AN_ALL[i]); }
@@ -1312,9 +1347,13 @@ DNS secundario   94.140.15.15</pre>
       step.appendChild(rev);
       plan.appendChild(step);
     }
+    var conCodigo = false;
+    for (var c = 0; c < acts.length; c++) { if (acts[c].code) { conCodigo = true; } }
     var foot = document.createElement('p');
     foot.className = 'plan-note';
-    foot.textContent = 'Copia estos comandos en el PC con ADB (pasos en Guía ADB). La app no ejecuta nada sola: tú decides cuándo pegarlos.';
+    foot.textContent = conCodigo
+      ? 'Copia estos comandos en el PC con ADB (pasos en Guía ADB). La app no ejecuta nada sola: tú decides cuándo pegarlos.'
+      : 'Ninguna de estas acciones lleva comandos: se hacen a mano en tu tele o en tu router. La app no ejecuta nada sola.';
     plan.appendChild(foot);
     plan.className = 'analysis-plan focusable';
     plan.setAttribute('tabindex', '0');
@@ -1390,7 +1429,7 @@ DNS secundario   94.140.15.15</pre>
       kicker.className = 'hero-card-kicker is-warn';
       title.textContent = 'Tu variante no admite ADB ni DNS privado';
       text.textContent = v.text;
-      note.textContent = 'Sin Android dentro no hay comandos que aplicar en la tele. Solo se ofrecen ajustes manuales de Ajustes y AdGuard DNS en el router, que cubre la tele y toda la casa.';
+      note.textContent = 'Sin Android dentro no hay comandos que aplicar en la tele, y tu variante tampoco tiene DNS privado. Lo único que queda es AdGuard DNS en el router, que cubre la tele y toda la casa.';
     } else {
       kicker.textContent = 'MODO DEMO';
       kicker.className = 'hero-card-kicker is-demo';
@@ -1672,6 +1711,42 @@ DNS secundario   94.140.15.15</pre>
     if (item) { item.focus(); }
   }
 
+  function applyVariant() {
+    var linux = verdict().kind === 'warn';
+    byId('dns-linux-note').hidden = !linux;
+    byId('dns-a').hidden = linux;
+    byId('dns-b').hidden = linux;
+    byId('dns-actions').hidden = linux;
+    byId('dns-c-head').textContent = linux ? 'En el router (toda la casa)' : 'Opción C · En el router (toda la casa)';
+    byId('guide-layout').hidden = linux;
+    byId('guide-na').hidden = !linux;
+    byId('guide-count').hidden = linux;
+    byId('guide-sub').textContent = linux
+      ? 'Tu variante de Whale OS no tiene ADB: estos pasos no aplican.'
+      : 'Para Whale OS con Android (Android 13): activa la depuración de red y quita anuncios y telemetría sin root.';
+    byId('cmds-layout').hidden = linux;
+    byId('cmds-na').hidden = !linux;
+    byId('cmds-sub').textContent = linux
+      ? 'Tu variante de Whale OS no tiene ADB: estos comandos no aplican.'
+      : 'Escríbelos en la terminal de tu ordenador (Windows, macOS o Linux), no en la televisión.';
+    var safe = byId('an-safe');
+    if (linux) {
+      safe.innerHTML = '<h3>Lo que puedes hacer en tu variante</h3><ul><li>Poner AdGuard DNS en el router (94.140.14.14 y 94.140.15.15): corta anuncios y rastreadores en la tele y en toda la casa.</li><li>Mirar en Ajustes si tu modelo trae algo de anuncios o recomendaciones; en muchos Whale OS Linux no existe.</li></ul>';
+      safe.setAttribute('data-linux', '1');
+    } else if (safe.getAttribute('data-linux') === '1') {
+      safe.innerHTML = '<h3>Lo que se puede quitar sin riesgo</h3><ul><li>Anuncios personalizados y recomendaciones en el menú de Privacidad de la tele.</li><li>Anuncios, rastreadores y telemetría en la red con AdGuard DNS (tele o router).</li><li>Paquetes de anuncios o telemetría que se puedan desactivar con <strong>pm disable-user</strong> y restaurar con <strong>pm enable</strong>.</li></ul>';
+      safe.removeAttribute('data-linux');
+    }
+    var nota = byId('an-demo-note');
+    if (linux) {
+      nota.textContent = 'Tu variante de Whale OS no tiene paquetes que desactivar: las acciones de la lista se hacen a mano en la tele o en el router.';
+      nota.setAttribute('data-linux', '1');
+    } else if (nota.getAttribute('data-linux') === '1') {
+      nota.innerHTML = 'Si no hay datos de tu tele (modo demo), los paquetes son ejemplos de nombre típico: verifica los tuyos con <strong>pm list packages</strong> en Comandos.';
+      nota.removeAttribute('data-linux');
+    }
+  }
+
   function showView(name, opts) {
     opts = opts || {};
     if (name === 'exit') { openExit(); return; }
@@ -1691,20 +1766,25 @@ DNS secundario   94.140.15.15</pre>
     if (name === 'analysis') { renderAnalysis(); }
     if (name === 'guide') { renderStep(); }
     if (name === 'settings') { applySettings(); }
+    applyVariant();
 
     if (opts.fromMenu) {
       focusMenu();
     } else {
       var screen = document.querySelector('.screen[data-screen="' + name + '"]');
-      var first = screen ? screen.querySelector('.focusable') : null;
-      if (first) {
+      var first = null;
+      var nodes = screen ? screen.querySelectorAll('.focusable') : [];
+      for (var q = 0; q < nodes.length; q++) {
+        if (nodes[q].disabled || nodes[q].getClientRects().length === 0) { continue; }
+        first = nodes[q];
+        break;
+      }
+      if (screen && name === 'guide' && verdict().kind !== 'warn') {
         var prev = byId('step-prev');
         var next = byId('step-next');
-        if (name === 'guide') {
-          first = next && !next.disabled ? next : prev;
-        }
-        first.focus();
+        first = next && !next.disabled ? next : prev;
       }
+      if (first) { first.focus(); }
     }
   }
 
@@ -2000,6 +2080,7 @@ DNS secundario   94.140.15.15</pre>
   applySettings();
   renderStep();
   renderHome();
+  applyVariant();
   renderClock();
   window.setInterval(renderClock, 10000);
 

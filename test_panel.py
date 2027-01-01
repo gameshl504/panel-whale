@@ -152,7 +152,7 @@ class PanelTests(unittest.TestCase):
         self.assertIn("Borra las apps", page.inner_text("#opt-title"))
         self.assertEqual(errors, [])
 
-    def test_04_linux_variant_and_dns_view(self):
+    def test_04_linux_variant_hides_adb_screens(self):
         info = {
             "Channel": {"vendor": "X", "brand": "Y"},
             "Product": {"model": "Z", "platform": "LINUX"},
@@ -162,26 +162,70 @@ class PanelTests(unittest.TestCase):
         self.wait_kicker(page, "#home-kicker", "VARIANTE LINUX")
         self.assertIn("sin Android dentro", page.inner_text("#home-title"))
         self.assertIn("router", page.inner_text("#home-text"))
+        # DNS: en Linux solo queda la opción del router, con el aviso delante
         page.click('.menu-item[data-view="dns"]')
         self.assertTrue(self.visible(page, "dns"))
         dns = page.inner_text('[data-screen="dns"]')
         for expected in [
-            "dns.adguard.com",
-            "dns.adguard-dns.com",
+            "Whale OS sobre Linux",
             "94.140.14.14",
             "94.140.15.15",
-            "private_dns_specifier dns.adguard.com",
-            "DNS privado",
+            "En el router (toda la casa)",
         ]:
             self.assertIn(expected, dns)
-        self.assertNotIn("dns.adguard.com\n\n# o el clásico", dns)
-        # en la variante Linux solo se ofrecen dos acciones manuales, sin ADB
+        for hidden in ["Opción A", "Opción B", "private_dns_specifier dns.adguard.com", "Comandos ADB"]:
+            self.assertNotIn(hidden, dns)
+        self.assertFalse(page.locator("#dns-a").is_visible())
+        self.assertFalse(page.locator("#dns-b").is_visible())
+        self.assertTrue(page.locator("#dns-linux-note").is_visible())
+        # Guía ADB y Comandos: aviso de que no aplican, sin pasos ni comandos
+        page.click('.menu-item[data-view="guide"]')
+        self.assertTrue(page.locator("#guide-na").is_visible())
+        self.assertFalse(page.locator("#guide-layout").is_visible())
+        self.assertNotIn("adb connect", page.inner_text('[data-screen="guide"]'))
+        page.click('.menu-item[data-view="cmds"]')
+        self.assertTrue(page.locator("#cmds-na").is_visible())
+        self.assertFalse(page.locator("#cmds-layout").is_visible())
+        self.assertNotIn("adb connect", page.inner_text('[data-screen="cmds"]'))
+        # en la variante Linux solo queda la acción del router, sin ADB ni privacidad inventada
         page.click('.menu-item[data-view="analysis"]')
         page.click("#an-run")
         self.wait_kicker(page, "#an-kicker", "NO COMPATIBLE CON ADB")
-        self.assertEqual(page.locator("#an-list .an-item").count(), 2)
+        self.assertEqual(page.locator("#an-list .an-item").count(), 1)
         self.assertIn("router", page.inner_text("#an-list"))
-        self.assertNotIn("pm disable-user", page.inner_text("#an-list"))
+        an_screen = page.inner_text('[data-screen="analysis"]')
+        self.assertNotIn("pm disable-user", an_screen)
+        self.assertNotIn("Privacidad", page.inner_text("#an-safe"))
+        self.assertIn("router", page.inner_text("#an-safe"))
+        # confirmar el plan manual: sin comandos, solo texto de «a mano»
+        page.click('[data-an-item="router"]')
+        page.click("#an-confirm")
+        plan = page.inner_text("#an-plan")
+        self.assertIn("a mano", plan.lower())
+        self.assertIn("router", plan.lower())
+        self.assertNotIn("adb", plan.lower())
+        # y la interface Linux tampoco desborda en los tres tamaños del portal
+        for width, height in [(960, 540), (1280, 720), (1920, 1080)]:
+            page.set_viewport_size({"width": width, "height": height})
+            for view in VIEWS:
+                page.click(f'.menu-item[data-view="{view}"]')
+                page.wait_for_timeout(40)
+                res = page.evaluate("""() => {
+                  const iw = innerWidth, ih = innerHeight;
+                  const bad = [];
+                  document.querySelectorAll('.screen:not([hidden]) .panel, .screen:not([hidden]) .screen-head').forEach(el => {
+                    const r = el.getBoundingClientRect();
+                    if (r.width === 0 && r.height === 0) return;
+                    if (r.right > iw + 1 || r.bottom > ih + 1 || r.left < -1 || r.top < -1) {
+                      bad.push(String(el.className) + ' ' + Math.round(r.left) + ',' + Math.round(r.top) + ',' + Math.round(r.right) + ',' + Math.round(r.bottom));
+                    }
+                  });
+                  return { overW: document.documentElement.scrollWidth > iw, overH: document.documentElement.scrollHeight > ih, bad };
+                }""")
+                ctx = f"{width}x{height} linux view={view}"
+                self.assertFalse(res["overW"], f"scroll horizontal en {ctx}")
+                self.assertFalse(res["overH"], f"scroll vertical en {ctx}")
+                self.assertEqual(res["bad"], [], f"elementos fuera de pantalla en {ctx}: {res['bad']}")
         self.assertEqual(errors, [])
 
     def test_05_remote_four_keys_and_ok(self):
