@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Panel Whale · Utilidades para Whale OS</title>
+<style>
+  :root {
+    --bg0: #04090f;
+    --bg1: #0b1c2c;
+    --text: #eef7ff;
+    --soft: #c9ddee;
+    --muted: #9bb6cd;
+    --line: rgba(125, 211, 252, .16);
+    --accent: #38bdf8;
+    --accent-2: #5eead4;
+    --focus: #ffd166;
+    --mono: ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", Consolas, "Courier New", monospace;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 1.75vmin; }
+  html.is-big { font-size: 2.05vmin; }
+  body {
+    margin: 0;
+    height: 100vh;
+    overflow: hidden;
+    color: var(--text);
+    background: #04090f;
+    background-image:
+      radial-gradient(70% 60% at 88% -5%, rgba(56, 189, 248, .22) 0%, rgba(4, 9, 15, 0) 62%),
+      radial-gradient(60% 55% at 0% 110%, rgba(20, 96, 160, .28) 0%, rgba(4, 9, 15, 0) 60%),
+      linear-gradient(160deg, #08192a 0%, #050e18 55%, #03070c 100%);
+    font-family: system-ui, "Segoe UI", Roboto, "DejaVu Sans", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+  p, h1, h2, h3, dl, dd, dt, ul, pre { margin: 0; }
+  code, pre, .mono { font-family: var(--mono); }
+
+  /* ---------- estructura ---------- */
+  .app { display: flex; flex-direction: column; height: 100vh; padding: 1.5rem 2.3rem 1rem; }
+  .topbar { display: flex; align-items: center; flex: none; margin-bottom: 1.15rem; }
+  .brand { display: flex; align-items: center; }
+  .logo {
+    width: 2.9rem; height: 2.9rem; margin-right: .8rem; border-radius: .9rem; flex: none;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #5eead4, #38bdf8 45%, #2563eb);
+    color: #04121f; font-size: 1.5rem; font-weight: 800; letter-spacing: -.03em;
+    box-shadow: 0 .4rem 1.2rem rgba(56, 189, 248, .35);
+  }
+  .brand-name { font-size: 1.22rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.15; }
+  .brand-sub { font-size: .68rem; color: var(--muted); margin-top: .12rem; }
+
+  .menu { display: flex; align-items: center; margin-left: auto; }
+  .menu-item {
+    margin-left: .42rem; padding: .56rem 1.05rem; border-radius: 999px;
+    font-size: .92rem; font-weight: 600; color: var(--muted);
+    background: rgba(148, 197, 255, .06);
+    border: 1px solid rgba(148, 197, 255, .1);
+    white-space: nowrap;
+  }
+  .menu-item.is-active {
+    color: #03121e; font-weight: 800;
+    background: linear-gradient(135deg, #7dd3fc, #38bdf8);
+    border-color: transparent;
+  }
+  .clock { flex: none; width: 9.6rem; margin-left: 1.3rem; text-align: right; }
+  .clock-time { font-size: 1.28rem; font-weight: 800; letter-spacing: .01em; line-height: 1.1; }
+  .clock-date { font-size: .66rem; color: var(--muted); margin-top: .15rem; }
+
+  .view { flex: 1 1 auto; min-height: 0; position: relative; }
+  .screen { height: 100%; display: flex; flex-direction: column; }
+  .screen[hidden] { display: none; }
+
+  .hints { flex: none; display: flex; align-items: center; margin-top: .85rem; color: var(--muted); font-size: .7rem; }
+  .hints span.hint { margin-right: 1.25rem; white-space: nowrap; }
+  .hints kbd {
+    font-family: inherit; display: inline-block; padding: .06rem .4rem; margin-right: .16rem;
+    border-radius: .4rem; border: 1px solid rgba(148, 197, 255, .26);
+    background: rgba(148, 197, 255, .08); color: #cfe3f3; font-size: .66rem; font-weight: 700;
+  }
+  .hints-brand { margin-left: auto; font-size: .62rem; letter-spacing: .1em; text-transform: uppercase; color: #5b7a93; }
+
+  /* ---------- foco ---------- */
+  .focusable { outline: none; }
+  .focusable:focus { outline: .2rem solid var(--focus); outline-offset: .16rem; }
+
+  /* ---------- piezas comunes ---------- */
+  .panel {
+    background: linear-gradient(180deg, rgba(23, 48, 72, .78), rgba(11, 27, 43, .84));
+    border: 1px solid var(--line);
+    border-radius: 1.15rem;
+    box-shadow: 0 1.1rem 2.4rem rgba(0, 0, 0, .28);
+  }
+  .btn {
+    display: inline-flex; align-items: center; padding: .72rem 1.45rem; margin-right: .65rem;
+    border-radius: 999px; font-size: .95rem; font-weight: 700; color: var(--text);
+    background: rgba(148, 197, 255, .09); border: 1px solid rgba(148, 197, 255, .2);
+    white-space: nowrap;
+  }
+  .btn-primary {
+    color: #03121e; border-color: transparent;
+    background: linear-gradient(135deg, #7dd3fc, #38bdf8 55%, #3b82f6);
+  }
+  .btn[disabled] { opacity: .32; }
+
+  .screen-head { display: flex; align-items: flex-end; flex: none; margin-bottom: .9rem; }
+  .screen-head h2 { font-size: 1.8rem; font-weight: 800; letter-spacing: -.015em; line-height: 1.1; }
+  .screen-head p { flex: 1 1 auto; margin: 0 0 .18rem .95rem; color: var(--muted); font-size: .86rem; line-height: 1.35; }
+  .screen-head .head-action { margin: 0 0 .1rem auto; flex: none; }
+
+  /* ---------- inicio ---------- */
+  .home-top { display: flex; align-items: stretch; flex: 1 1 auto; min-height: 0; }
+  .hero { flex: 1.15 1 0; display: flex; flex-direction: column; justify-content: center; padding-right: 2.2rem; }
+  .eyebrow { font-size: .72rem; font-weight: 800; letter-spacing: .17em; text-transform: uppercase; color: #7dd3fc; }
+  .hero h1 { font-size: 3.5rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.02; margin: .55rem 0 .9rem; }
+  .hero h1 .grad {
+    background: linear-gradient(100deg, #5eead4, #38bdf8 55%, #818cf8);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .lead { font-size: 1.04rem; line-height: 1.55; color: var(--soft); max-width: 34rem; }
+  .hero-actions { display: flex; align-items: center; margin-top: 1.4rem; }
+
+  .hero-card { flex: .85 1 0; align-self: center; padding: 1.35rem 1.45rem 1.4rem; }
+  .hero-card-kicker { font-size: .66rem; font-weight: 800; letter-spacing: .16em; color: #7dd3fc; }
+  .hero-card-kicker.is-ok { color: var(--accent-2); }
+  .hero-card-kicker.is-warn { color: #fbbf24; }
+  .hero-card-kicker.is-demo { color: #a5b4fc; }
+  .hero-card-title { font-size: 1.34rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.2; margin: .38rem 0 .45rem; }
+  .hero-card-text { font-size: .84rem; line-height: 1.5; color: var(--soft); }
+  .chips { display: flex; flex-wrap: wrap; margin-top: .75rem; margin-bottom: -.3rem; }
+  .chip {
+    margin: .28rem .45rem .28rem 0; padding: .28rem .62rem .32rem; border-radius: .62rem;
+    background: rgba(56, 189, 248, .1); border: 1px solid rgba(56, 189, 248, .22);
+  }
+  .chip dt { font-size: .55rem; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; color: #7dd3fc; }
+  .chip dd { margin-top: .04rem; font-size: .78rem; font-weight: 700; color: var(--text); max-width: 13rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .fact-row { display: flex; flex: none; margin-top: 1.05rem; }
+  .fact { flex: 1 1 0; padding: 1rem 1.15rem 1.05rem; }
+  .fact + .fact { margin-left: 1rem; }
+  .fact-num { font-size: .66rem; font-weight: 800; letter-spacing: .14em; color: #38bdf8; margin-bottom: .3rem; }
+  .fact h3 { font-size: 1rem; font-weight: 800; line-height: 1.25; margin-bottom: .38rem; }
+  .fact p { font-size: .8rem; line-height: 1.5; color: var(--muted); }
+  .fact code { font-size: .76em; padding: .04em .32em; border-radius: .35em; background: rgba(125, 211, 252, .13); color: #bae6fd; }
+
+  /* ---------- mi televisor ---------- */
+  .device-layout { display: flex; flex: 1 1 auto; min-height: 0; }
+  .info-panel { flex: 1.12 1 0; padding: .55rem 1.3rem .8rem; overflow-y: auto; }
+  .row { display: flex; align-items: baseline; padding: .46rem 0; border-bottom: 1px solid rgba(125, 211, 252, .09); }
+  .row:last-of-type { border-bottom: 0; }
+  .row-name { flex: none; width: 11.6rem; padding-right: .8rem; font-size: .67rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: #8fb3cf; }
+  .row-val { flex: 1 1 auto; font-size: .9rem; font-weight: 600; line-height: 1.35; word-break: break-word; }
+  .row-val.mono { font-size: .82rem; }
+  .ua {
+    margin-top: .55rem; padding-top: .55rem; border-top: 1px dashed rgba(125, 211, 252, .16);
+    font-family: var(--mono); font-size: .64rem; line-height: 1.5; color: #647f97; word-break: break-all;
+  }
+  .verdict { flex: .84 1 0; margin-left: 1rem; padding: 1.3rem 1.45rem 1.35rem; display: flex; flex-direction: column; overflow-y: auto; }
+  .verdict-kicker { font-size: .66rem; font-weight: 800; letter-spacing: .16em; color: #7dd3fc; }
+  .verdict.is-ok .verdict-kicker { color: var(--accent-2); }
+  .verdict.is-warn .verdict-kicker { color: #fbbf24; }
+  .verdict.is-demo .verdict-kicker { color: #a5b4fc; }
+  .verdict-title { font-size: 1.5rem; font-weight: 800; letter-spacing: -.015em; line-height: 1.15; margin: .4rem 0 .6rem; }
+  .verdict-text { font-size: .9rem; line-height: 1.58; color: var(--soft); }
+  .verdict-list { list-style: none; padding: 0; margin: .75rem 0 0; }
+  .verdict-list li { position: relative; padding-left: 1.05rem; margin-top: .42rem; font-size: .82rem; line-height: 1.45; color: var(--muted); }
+  .verdict-list li::before {
+    content: ""; position: absolute; left: .1rem; top: .5em; width: .4rem; height: .4rem;
+    border-radius: 50%; background: var(--accent);
+  }
+  .verdict-actions { margin-top: 1.05rem; display: flex; }
+
+  /* ---------- guía ---------- */
+  .guide-layout { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+  .step-card { flex: 1 1 auto; min-height: 0; padding: 1.35rem 1.75rem 1.4rem; display: flex; flex-direction: column; overflow-y: auto; }
+  .step-kicker { font-size: .68rem; font-weight: 800; letter-spacing: .18em; color: #7dd3fc; }
+  .step-title { font-size: 1.85rem; font-weight: 800; letter-spacing: -.015em; line-height: 1.16; margin: .5rem 0 .75rem; }
+  .step-text { font-size: 1rem; line-height: 1.6; color: #d6e6f3; max-width: 56rem; }
+  .step-code {
+    align-self: flex-start; max-width: 100%; margin-top: .95rem; padding: .78rem 1.05rem;
+    border-radius: .85rem; background: rgba(2, 10, 18, .62); border: 1px solid rgba(125, 211, 252, .16);
+    font-size: .9rem; line-height: 1.55; color: #a5f3fc; white-space: pre-wrap; word-break: break-word;
+  }
+  .step-tip {
+    display: flex; margin-top: 1rem; padding: .55rem .85rem .55rem .9rem; max-width: 56rem;
+    border-left: .22rem solid var(--accent); border-radius: .45rem; background: rgba(56, 189, 248, .08);
+    font-size: .84rem; line-height: 1.5; color: #bbd6ea;
+  }
+  .step-tip b { flex: none; margin-right: .4rem; color: #7dd3fc; font-weight: 800; }
+  .step-tip[hidden] { display: none; }
+  .guide-nav { display: flex; align-items: center; flex: none; margin-top: .95rem; }
+  .dots { display: flex; align-items: center; }
+  .dot { width: .55rem; height: .55rem; margin-right: .42rem; border-radius: 999px; background: rgba(148, 197, 255, .24); }
+  .dot.is-done { background: rgba(56, 189, 248, .55); }
+  .dot.is-active { width: 1.45rem; background: var(--accent); }
+  .guide-buttons { display: flex; margin-left: auto; }
+
+  /* ---------- comandos ---------- */
+  .cmds-layout { display: flex; flex: 1 1 auto; min-height: 0; }
+  .cmd-list { flex: .92 1 0; padding: .55rem .65rem; overflow-y: auto; }
+  .cmd-item {
+    display: flex; align-items: center; width: 100%; margin-bottom: .25rem; padding: .6rem .8rem;
+    border-radius: .8rem; border: 1px solid transparent; font-size: .88rem; color: #cfe3f3;
+  }
+  .cmd-item .num { flex: none; width: 1.8rem; font-size: .68rem; font-weight: 800; letter-spacing: .08em; color: #38bdf8; }
+  .cmd-item .lbl { flex: 1 1 auto; font-weight: 600; line-height: 1.3; }
+  .cmd-item:focus { background: rgba(56, 189, 248, .1); }
+  .cmd-detail { flex: 1.12 1 0; margin-left: 1rem; padding: 1.25rem 1.45rem 1.3rem; display: flex; flex-direction: column; overflow-y: auto; }
+  .cmd-detail-kicker { font-size: .66rem; font-weight: 800; letter-spacing: .16em; color: #7dd3fc; }
+  .cmd-detail-title { font-size: 1.5rem; font-weight: 800; letter-spacing: -.015em; line-height: 1.18; margin: .38rem 0 .8rem; }
+  .cmd-detail-code {
+    padding: .9rem 1.1rem; border-radius: .9rem; background: rgba(2, 10, 18, .66);
+    border: 1px solid rgba(125, 211, 252, .18); font-size: 1.02rem; line-height: 1.5;
+    color: #a5f3fc; white-space: pre-wrap; word-break: break-word;
+    -webkit-user-select: text; user-select: text;
+  }
+  .cmd-detail-desc { margin-top: .9rem; font-size: .95rem; line-height: 1.6; color: #d0e3f2; }
+  .cmd-detail-note { margin-top: auto; padding-top: .9rem; font-size: .78rem; color: var(--muted); }
+
+  /* ---------- ajustes ---------- */
+  .settings-layout { display: flex; flex: 1 1 auto; min-height: 0; }
+  .settings-col { flex: 1 1 0; display: flex; flex-direction: column; min-height: 0; }
+  .settings-col + .settings-col { margin-left: 1rem; }
+  .settings-panel { flex: 1 1 auto; min-height: 0; padding: .4rem 0; overflow-y: auto; }
+  .setting { display: flex; align-items: center; width: 100%; padding: .82rem 1.3rem; border-bottom: 1px solid rgba(125, 211, 252, .1); }
+  .setting:last-child { border-bottom: 0; }
+  .setting-text { flex: 1 1 auto; }
+  .setting-name { display: block; font-size: .98rem; font-weight: 700; }
+  .setting-desc { display: block; margin-top: .18rem; font-size: .78rem; line-height: 1.4; color: var(--muted); }
+  .setting-val {
+    flex: none; margin-left: 1rem; padding: .3rem .8rem; border-radius: 999px;
+    background: rgba(56, 189, 248, .12); border: 1px solid rgba(56, 189, 248, .26);
+    font-size: .78rem; font-weight: 800; color: #bae6fd; white-space: nowrap;
+  }
+  .about { flex: 1 1 auto; min-height: 0; padding: 1.25rem 1.5rem 1.4rem; overflow-y: auto; }
+  .about h3 { font-size: 1.2rem; font-weight: 800; margin: .15rem 0 .65rem; }
+  .about p { font-size: .86rem; line-height: 1.6; color: #c4d9ea; margin-bottom: .7rem; }
+  .about .meta { font-size: .74rem; color: var(--muted); margin-bottom: 0; }
+  .about code { font-size: .82em; padding: .04em .32em; border-radius: .35em; background: rgba(125, 211, 252, .13); color: #bae6fd; }
+
+  /* ---------- diálogo de salida ---------- */
+  .overlay {
+    position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(2, 8, 14, .78);
+  }
+  .overlay[hidden] { display: none; }
+  .dialog {
+    width: 37rem; max-width: 86vw; padding: 1.6rem 1.9rem 1.7rem; border-radius: 1.3rem;
+    background: linear-gradient(180deg, #17304a, #0b1d2e);
+    border: 1px solid rgba(125, 211, 252, .26);
+    box-shadow: 0 2rem 4rem rgba(0, 0, 0, .5);
+  }
+  .dialog-kicker { font-size: .66rem; font-weight: 800; letter-spacing: .16em; color: #7dd3fc; }
+  .dialog h2 { font-size: 1.65rem; font-weight: 800; letter-spacing: -.015em; margin: .4rem 0 .55rem; }
+  .dialog p { font-size: .92rem; line-height: 1.55; color: var(--soft); margin-bottom: 1.15rem; }
+  .dialog-actions { display: flex; }
+
+  .scroll-thin::-webkit-scrollbar { width: .3rem; }
+  .scroll-thin::-webkit-scrollbar-thumb { background: rgba(125, 211, 252, .25); border-radius: 999px; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">W</div>
+      <div>
+        <div class="brand-name">Panel Whale</div>
+        <div class="brand-sub">Diagnóstico y guía para tu TV Whale OS</div>
+      </div>
+    </div>
+    <nav class="menu" id="menu" aria-label="Secciones">
+      <button type="button" class="menu-item focusable is-active" data-view="home" aria-current="page">Inicio</button>
+      <button type="button" class="menu-item focusable" data-view="device">Mi TV</button>
+      <button type="button" class="menu-item focusable" data-view="guide">Guía ADB</button>
+      <button type="button" class="menu-item focusable" data-view="cmds">Comandos</button>
+      <button type="button" class="menu-item focusable" data-view="settings">Ajustes</button>
+      <button type="button" class="menu-item focusable" data-view="exit">Salir</button>
+    </nav>
+    <div class="clock" aria-hidden="true">
+      <div class="clock-time" id="clock-time">--:--</div>
+      <div class="clock-date" id="clock-date">&nbsp;</div>
+    </div>
+  </header>
+
+  <main class="view" id="view">
+
+    <!-- INICIO -->
+    <section class="screen" data-screen="home" aria-label="Inicio">
+      <div class="home-top">
+        <div class="hero">
+          <p class="eyebrow">Diagnóstico · Modo desarrollador · Guía ADB</p>
+          <h1>Tu Sankey CLED 32SDL7,<br><span class="grad">sin misterio.</span></h1>
+          <p class="lead">Sankey CLED 32SDL7 con Whale OS. Comprueba si lleva Android dentro y aprende, paso a paso y sin riesgo, a activar la depuración de red para instalar apps y quitar bloat.</p>
+          <div class="hero-actions">
+            <button type="button" class="btn btn-primary focusable" data-go="device">Ver diagnóstico</button>
+            <button type="button" class="btn focusable" data-go="guide">Abrir guía ADB</button>
+          </div>
+        </div>
+        <aside class="panel hero-card" aria-live="polite">
+          <div class="hero-card-kicker" id="home-kicker">COMPROBANDO…</div>
+          <div class="hero-card-title" id="home-title">Leyendo tu dispositivo</div>
+          <p class="hero-card-text" id="home-text">Consultando la API de dispositivo de Whale TV y el identificador del navegador.</p>
+          <dl class="chips" id="home-chips"></dl>
+        </aside>
+      </div>
+      <div class="fact-row">
+        <article class="panel fact">
+          <div class="fact-num">01 · MODO DESARROLLADOR</div>
+          <h3>Whale OS no trae un modo desarrollador público</h3>
+          <p>Pero si tu televisor es Whale OS 10 (Android 13 por dentro), los Ajustes de Android sí pueden esconderlo: entra en «Acerca de» y pulsa siete veces en «Compilación».</p>
+        </article>
+        <article class="panel fact">
+          <div class="fact-num">02 · REEMPLAZAR EL SO</div>
+          <h3>Cambiar Whale OS por Android no es posible</h3>
+          <p>El arranque está verificado (Secure Boot y AVB), el firmware va firmado y no hay ROM pública para este SoC. Forzarlo deja el televisor inservible y sin garantía.</p>
+        </article>
+        <article class="panel fact">
+          <div class="fact-num">03 · LO QUE SÍ FUNCIONA</div>
+          <h3>ADB por red, sin root y reversible</h3>
+          <p>Instala apps y desactiva telemetría con <code>pm disable-user</code>; se recupera al instante con <code>pm enable</code>. Nada de tocar <code>/system</code> ni de flashear.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- MI TV -->
+    <section class="screen" data-screen="device" aria-label="Mi televisor" hidden>
+      <div class="screen-head">
+        <h2>Mi televisor</h2>
+        <p>Lectura en vivo del navegador y de la API de dispositivo de Whale TV.</p>
+        <button type="button" class="btn head-action focusable" id="refresh-btn">Actualizar lectura</button>
+      </div>
+      <div class="device-layout">
+        <div class="panel info-panel scroll-thin" id="info-panel" aria-label="Datos del dispositivo"></div>
+        <aside class="panel verdict" id="verdict" aria-live="polite">
+          <div class="verdict-kicker" id="verdict-kicker">COMPROBANDO…</div>
+          <div class="verdict-title" id="verdict-title">Leyendo el dispositivo</div>
+          <p class="verdict-text" id="verdict-text">…</p>
+          <ul class="verdict-list" id="verdict-list"></ul>
+          <div class="verdict-actions" id="verdict-actions"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- GUÍA -->
+    <section class="screen" data-screen="guide" aria-label="Guía ADB" hidden>
+      <div class="screen-head">
+        <h2>Guía ADB paso a paso</h2>
+        <p>Para Sankey con Whale OS 10 (Android 13). Nada de esto modifica el sistema operativo.</p>
+        <span class="btn head-action" id="guide-count" aria-hidden="true">1 de 8</span>
+      </div>
+      <div class="guide-layout">
+        <article class="panel step-card scroll-thin" id="step-card">
+          <div class="step-kicker" id="step-kicker">PASO 1</div>
+          <h3 class="step-title" id="step-title"></h3>
+          <p class="step-text" id="step-text"></p>
+          <pre class="step-code" id="step-code" hidden></pre>
+          <div class="step-tip" id="step-tip" hidden><b>Consejo</b><span id="step-tip-text"></span></div>
+        </article>
+        <div class="guide-nav">
+          <div class="dots" id="guide-dots" aria-hidden="true"></div>
+          <div class="guide-buttons">
+            <button type="button" class="btn focusable" id="step-prev">Anterior</button>
+            <button type="button" class="btn btn-primary focusable" id="step-next">Siguiente</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMANDOS -->
+    <section class="screen" data-screen="cmds" aria-label="Comandos ADB" hidden>
+      <div class="screen-head">
+        <h2>Comandos ADB</h2>
+        <p>Escríbelos en la terminal de tu ordenador (Windows, macOS o Linux), no en la televisión.</p>
+      </div>
+      <div class="cmds-layout">
+        <div class="panel cmd-list scroll-thin" id="cmd-list" role="listbox" aria-label="Lista de comandos"></div>
+        <aside class="panel cmd-detail" aria-live="polite">
+          <div class="cmd-detail-kicker" id="cmd-kicker">COMANDO 01</div>
+          <div class="cmd-detail-title" id="cmd-title"></div>
+          <pre class="cmd-detail-code" id="cmd-code"></pre>
+          <p class="cmd-detail-desc" id="cmd-desc"></p>
+          <p class="cmd-detail-note">Copia el comando tal cual, sustituyendo solo lo que va entre &lt;…&gt; o la IP de ejemplo.</p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- AJUSTES -->
+    <section class="screen" data-screen="settings" aria-label="Ajustes" hidden>
+      <div class="screen-head">
+        <h2>Ajustes</h2>
+        <p>Se guardan en este televisor y no se envían a ningún servidor.</p>
+      </div>
+      <div class="settings-layout">
+        <div class="settings-col">
+          <div class="panel settings-panel scroll-thin">
+            <button type="button" class="setting focusable" id="set-big" data-setting="big">
+              <span class="setting-text">
+                <span class="setting-name">Tamaño de texto</span>
+                <span class="setting-desc">Amplía toda la interfaz para leer desde el sofá.</span>
+              </span>
+              <span class="setting-val" id="set-big-val">Normal</span>
+            </button>
+            <button type="button" class="setting focusable" id="set-h24" data-setting="h24">
+              <span class="setting-text">
+                <span class="setting-name">Reloj en formato 24 h</span>
+                <span class="setting-desc">Cambia entre 14:30 y 2:30 p. m.</span>
+              </span>
+              <span class="setting-val" id="set-h24-val">Sí</span>
+            </button>
+            <button type="button" class="setting focusable" id="set-reset" data-setting="reset">
+              <span class="setting-text">
+                <span class="setting-name">Restablecer ajustes</span>
+                <span class="setting-desc">Vuelve al tamaño normal y al reloj de 24 horas.</span>
+              </span>
+              <span class="setting-val" id="set-reset-val">↺ Aplicar</span>
+            </button>
+          </div>
+        </div>
+        <div class="settings-col">
+          <div class="panel about scroll-thin">
+            <h3>Acerca de Panel Whale</h3>
+            <p>App HTML5 pensada para el portal de desarrolladores de Whale TV: un único <code>index.html</code> estático, sin cuentas, sin anuncios y sin estadísticas. Preparada para un Sankey CLED 32SDL7 con Whale OS 10.</p>
+            <p>El único recurso externo es la API de dispositivo de Whale (<code>cache.zeasn.tv</code>). Si no está disponible, la app sigue funcionando en modo demo.</p>
+            <p>Teclas del mando: flechas para moverte, OK para entrar y Atrás para volver o cerrar.</p>
+            <p class="meta">Versión 1.0.0 · Requisitos Whale TV: HTML5, MIME text/html; charset=UTF-8, navegación con 4 teclas y salida con Back.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="hints" aria-hidden="true">
+    <span class="hint"><kbd>◀</kbd><kbd>▶</kbd><kbd>▲</kbd><kbd>▼</kbd> mover</span>
+    <span class="hint"><kbd>OK</kbd> seleccionar</span>
+    <span class="hint"><kbd>Atrás</kbd> volver</span>
+    <span class="hint" id="hint-extra"></span>
+    <span class="hints-brand">Panel Whale · HTML5</span>
+  </footer>
+</div>
+
+<div class="overlay" id="exit-overlay" role="dialog" aria-modal="true" aria-labelledby="exit-title" hidden>
+  <div class="dialog">
+    <div class="dialog-kicker">SALIR</div>
+    <h2 id="exit-title">¿Cerrar Panel Whale?</h2>
+    <p id="exit-text">Volverás al escritorio de tu Whale OS. Puedes abrir la app de nuevo desde la pantalla de inicio.</p>
+    <div class="dialog-actions">
+      <button type="button" class="btn focusable" id="exit-cancel">Cancelar</button>
+      <button type="button" class="btn btn-primary focusable" id="exit-ok">Sí, cerrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ================================================================
+     Utilidades
+     ================================================================ */
+  function byId(id) { return document.getElementById(id); }
+
+  var STORE_KEY = 'whalePanel.settings.v1';
+
+  function loadSettings() {
+    var out = { big: false, h24: true };
+    try {
+      var raw = window.localStorage.getItem(STORE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          if (typeof parsed.big === 'boolean') out.big = parsed.big;
+          if (typeof parsed.h24 === 'boolean') out.h24 = parsed.h24;
+        }
+      }
+    } catch (e) { /* almacenamiento no disponible */ }
+    return out;
+  }
+
+  function saveSettings() {
+    try { window.localStorage.setItem(STORE_KEY, JSON.stringify(settings)); } catch (e) {}
+  }
+
+  var settings = loadSettings();
+
+  function applySettings() {
+    var root = document.documentElement;
+    if (settings.big) { root.className = 'is-big'; } else { root.className = ''; }
+    byId('set-big-val').textContent = settings.big ? 'Grande' : 'Normal';
+    byId('set-h24-val').textContent = settings.h24 ? 'Sí' : 'No';
+    renderClock();
+  }
+
+  /* ================================================================
+     Reloj
+     ================================================================ */
+  var DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  var MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
+                'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+  function pad2(n) { return n < 10 ? '0' + n : String(n); }
+
+  function renderClock() {
+    var now = new Date();
+    var text;
+    if (settings.h24) {
+      text = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+    } else {
+      var h = now.getHours() % 12; if (h === 0) { h = 12; }
+      text = h + ':' + pad2(now.getMinutes()) + (now.getHours() < 12 ? ' a. m.' : ' p. m.');
+    }
+    byId('clock-time').textContent = text;
+    byId('clock-date').textContent = DAYS[now.getDay()] + ' ' + now.getDate() + ' de ' + MONTHS[now.getMonth()];
+  }
+
+  /* ================================================================
+     Datos de la app
+     ================================================================ */
+  var STEPS = [
+    {
+      title: 'Apunta tu modelo y tu firmware',
+      text: 'Entra en Ajustes → Acerca de (o Información del sistema) y anota el modelo y la compilación. Tu Sankey CLED 32SDL7 pertenece a la familia Whale OS 10: los modelos de esa gama usan Android 13 (build TQ1A.230205.002) sobre plataformas am30ap o am30bm.',
+      code: '',
+      tip: 'El diagnóstico de esta app ya lee la API de Whale por ti. Échale un vistazo antes de tocar el mando.'
+    },
+    {
+      title: 'Activa las Opciones de desarrollador',
+      text: 'Ve a Ajustes → Dispositivo o Preferencias → Acerca de. Baja hasta «Compilación» (Build) y pulsa OK siete veces seguidas. Un aviso confirmará que las opciones de desarrollador están activas.',
+      code: '',
+      tip: 'Si tu launcher no enseña Ajustes, prueba el icono de engranaje o configuración del menú superior de la TV.'
+    },
+    {
+      title: 'Enciende la Depuración de red (ADB)',
+      text: 'Vuelve a Ajustes → Opciones de desarrollador y activa «Depuración de red» o «Depuración ADB». Acepta el aviso: solo abre el puerto 5555 en tu red local, nada sale a Internet.',
+      code: '',
+      tip: 'Si esa opción no existe en tu firmware, se ha ocultado a propósito: no insistas. La alternativa fiable es un box Android TV por HDMI.'
+    },
+    {
+      title: 'Localiza la IP de la televisión',
+      text: 'Ajustes → Red e Internet → tu Wi-Fi o cable → dirección IP. La televisión y el ordenador deben estar en la misma red.',
+      code: '192.168.1.150   (ejemplo: usa la que muestre tu TV)',
+      tip: 'Algunos firmwares muestran la IP directamente en Opciones de desarrollador.'
+    },
+    {
+      title: 'Conecta desde el ordenador',
+      text: 'Instala Android Platform Tools (adb) en tu PC y ejecuta el comando de abajo con la IP real. Cuando la TV pregunte, elige «Permitir siempre desde este equipo» y pulsa OK.',
+      code: 'adb connect 192.168.1.150:5555',
+      tip: 'Si responde «refused», revisa el paso 3; si responde «unauthorized», acepta el diálogo que aparece en la TV.'
+    },
+    {
+      title: 'Lee el equipo antes de cambiar nada',
+      text: 'Estos tres comandos solo consultan: modelo, placa y versión de Android. Si es Whale OS 10, verás una build TQ1A.230205.002 y Android 13; anota lo que salga sea cual sea.',
+      code: 'adb shell getprop ro.product.model\nadb shell getprop ro.product.board\nadb shell getprop ro.build.version.release',
+      tip: 'Apunta también el resultado de getprop ro.build.fingerprint: es tu referencia para detectar cambios de firmware.'
+    },
+    {
+      title: 'Quita bloat sin root y sin miedo',
+      text: '«pm disable-user» desactiva una app solo para el usuario 0 y no toca /system; se revierte con «pm enable». Ve de una en una, empezando por telemetría o publicidad, y prueba la TV después de cada cambio.',
+      code: 'adb shell pm disable-user --user 0 <paquete>\nadb shell pm enable <paquete>',
+      tip: 'No desactives el launcher (com.zeasn.whaleos.launcher3) ni el paquete que resuelve el escritorio: te quedarías sin pantalla de inicio.'
+    },
+    {
+      title: 'Lo que no se puede hacer',
+      text: 'No intentes instalar otra ROM ni reemplazar Whale OS por Android: Secure Boot y AVB rechazan firmware sin firmar y no existe una imagen pública para este SoC. El intento deja el televisor sin garantía, sin Widevine (Netflix en HD) y con riesgo de ladrillo.',
+      code: '',
+      tip: 'Si algo va mal tras desactivar paquetes: ejecuta «pm enable» con el paquete afectado o haz un restablecimiento de fábrica desde Ajustes.'
+    }
+  ];
+
+  var COMMANDS = [
+    {
+      cmd: 'adb connect 192.168.1.150:5555',
+      title: 'Conectar con la televisión',
+      desc: 'Sustituye la IP por la que muestra tu TV. En la pantalla del televisor aparecerá un aviso de depuración: pulsa «Permitir siempre desde este equipo».'
+    },
+    {
+      cmd: 'adb devices',
+      title: 'Comprobar la conexión',
+      desc: 'Debe listar tu IP seguida de «device». Si pone «unauthorized», acepta el diálogo en la TV; si no aparece nada, revisa la IP y que la depuración de red siga activa.'
+    },
+    {
+      cmd: 'adb shell getprop ro.product.model',
+      title: 'Ver el modelo',
+      desc: 'Suele responder algo como CLED 32SDL7, SMART2KTVSE o SMART2KTV según la marca. Anota el resultado.'
+    },
+    {
+      cmd: 'adb shell getprop ro.product.board',
+      title: 'Ver la plataforma',
+      desc: 'Placa lógica y plataforma del televisor: en la gama Whale OS 10 es am30ap o am30bm.'
+    },
+    {
+      cmd: 'adb shell getprop ro.build.version.release',
+      title: 'Ver la versión de Android',
+      desc: 'Si Whale OS 10 corre sobre Android 13, este comando devuelve 13. Si devuelve un error o está vacío, tu variante no es Android.'
+    },
+    {
+      cmd: 'adb shell getprop ro.build.fingerprint',
+      title: 'Ver el firmware completo',
+      desc: 'Identificador de compilación del firmware. Apúntalo antes de cambiar nada para saber siempre sobre qué versión estás trabajando.'
+    },
+    {
+      cmd: 'adb shell pm list packages --user 0 | findstr zeasn',
+      title: 'Listar las apps de Whale (Windows)',
+      desc: 'Muestra los paquetes de Whale instalados, como el launcher com.zeasn.whaleos.launcher3. En macOS o Linux cambia findstr zeasn por grep zeasn.'
+    },
+    {
+      cmd: 'adb shell pm disable-user --user 0 <paquete>',
+      title: 'Desactivar una app para tu usuario',
+      desc: 'Desactiva el paquete indicado sin root y sin modificar /system. Sustituye <paquete> por el nombre real, por ejemplo un servicio de telemetría. Es reversible.'
+    },
+    {
+      cmd: 'adb shell pm enable <paquete>',
+      title: 'Reactivar una app',
+      desc: 'Revierte al instante el comando anterior. Úsalo si la TV se comporta raro después de desactivar algo.'
+    },
+    {
+      cmd: 'adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME',
+      title: 'Ver qué launcher usa el escritorio',
+      desc: 'Devuelve el paquete y la actividad del escritorio actual. En Whale OS suele ser com.zeasn.whaleos.launcher3/com.zeasn.whaleos.launcher.MainActivity.'
+    },
+    {
+      cmd: 'adb disconnect',
+      title: 'Cerrar la sesión',
+      desc: 'Desconecta la depuración cuando termines. El puerto 5555 de la TV queda libre hasta la próxima conexión.'
+    }
+  ];
+
+  var API_STATE_TEXT = {
+    loading: 'Consultando…',
+    ready: 'Activa',
+    timeout: 'Sin respuesta (modo demo)',
+    error: 'No disponible',
+    off: '—'
+  };
+
+  /* ================================================================
+     Estado
+     ================================================================ */
+  var state = { view: 'home', step: 0, cmd: 0, overlay: false };
+  var device = { api: null, apiState: 'loading' };
+
+  /* ================================================================
+     API de dispositivo de Whale TV
+     https://cache.zeasn.tv/webstatic/homepage_web/deviceinfo/zeasn_deviceInfo_sdk.js
+     Expone window.DeviceInfo y la llamada window.onDeviceInfoReady(cb).
+     ================================================================ */
+  var SDK_URL = 'https://cache.zeasn.tv/webstatic/homepage_web/deviceinfo/zeasn_deviceInfo_sdk.js';
+
+  function useDeviceInfo(info) {
+    if (!info || typeof info !== 'object') { return; }
+    if (device.apiState === 'ready' && device.api === info) { return; }
+    device.api = info;
+    device.apiState = 'ready';
+    renderHome();
+    renderDevice();
+  }
+
+  function tryReadGlobalDevice() {
+    try {
+      if (window.DeviceInfo && typeof window.DeviceInfo === 'object') {
+        useDeviceInfo(window.DeviceInfo);
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function initDeviceApi(force) {
+    if (device.apiState === 'ready' && !force) { return; }
+    device.apiState = 'loading';
+    renderHome();
+    renderDevice();
+
+    if (!tryReadGlobalDevice()) {
+      var s = document.createElement('script');
+      s.src = SDK_URL;
+      s.async = true;
+      s.onload = function () {
+        try {
+          if (typeof window.onDeviceInfoReady === 'function') {
+            window.onDeviceInfoReady(function (info) { useDeviceInfo(info); });
+          }
+        } catch (e) {}
+        tryReadGlobalDevice();
+      };
+      s.onerror = function () {
+        if (device.apiState === 'loading') {
+          device.apiState = 'error';
+          renderHome();
+          renderDevice();
+        }
+      };
+      document.head.appendChild(s);
+    }
+
+    var tries = 0;
+    var timer = window.setInterval(function () {
+      tries += 1;
+      if (tryReadGlobalDevice()) { window.clearInterval(timer); return; }
+      if (tries >= 20) {
+        window.clearInterval(timer);
+        if (device.apiState === 'loading') {
+          device.apiState = 'timeout';
+          renderHome();
+          renderDevice();
+        }
+      }
+    }, 300);
+  }
+
+  function apiVal(path) {
+    if (!device.api) { return ''; }
+    var parts = path.split('.');
+    var node = device.api;
+    for (var i = 0; i < parts.length; i++) {
+      if (node == null) { return ''; }
+      node = node[parts[i]];
+    }
+    if (node == null) { return ''; }
+    return String(node);
+  }
+
+  function cleanValue(v) {
+    if (v == null) { return '—'; }
+    var s = String(v).replace(/^\s+|\s+$/g, '');
+    if (!s) { return '—'; }
+    var low = s.toLowerCase();
+    if (low === 'unknown' || low === 'undefined' || low === 'null' || low === 'nan') { return '—'; }
+    return s;
+  }
+
+  function parseIntOr(v, fallback) {
+    var n = parseInt(v, 10);
+    if (isNaN(n)) { return fallback; }
+    return n;
+  }
+
+  function parseUA() {
+    var ua = '';
+    try { ua = navigator.userAgent || ''; } catch (e) {}
+    var out = { raw: ua, whale: '', android: '', chrome: '', brand: '', model: '', firmware: '', platform: '' };
+    var m = /WhaleTV\/([\d.]+)/i.exec(ua);
+    if (m) { out.whale = m[1]; }
+    if (!out.whale && /Whale\s*(OS|TV)/i.test(ua)) { out.whale = 'sí'; }
+    m = /Android\s*([\d.]+)/i.exec(ua);
+    if (m) { out.android = m[1]; }
+    m = /Chrome\/([\d.]+)/.exec(ua);
+    if (m) { out.chrome = m[1]; }
+    m = /Model\/([^\s(]+)(?:\(([^)]*)\))?/.exec(ua);
+    if (m) {
+      var code = m[1];
+      var cut = code.indexOf('-');
+      if (cut > 0) { out.brand = code.slice(0, cut); out.model = code.slice(cut + 1); }
+      else { out.model = code; }
+      if (m[2]) {
+        var parts = m[2].split(';');
+        for (var i = 0; i < parts.length; i++) { parts[i] = parts[i].replace(/^\s+|\s+$/g, ''); }
+        if (parts[0]) { out.firmware = parts[0]; }
+        if (parts.length >= 3) { out.platform = parts[parts.length - 1]; }
+      }
+    }
+    return out;
+  }
+
+  function verdict() {
+    var ua = parseUA();
+    var capOs = cleanValue(apiVal('Capability.os'));
+    var knownOs = capOs !== '—';
+    if ((knownOs && /android|aosp|google/i.test(capOs)) || (!knownOs && ua.android)) {
+      var vAndroid = '';
+      if (knownOs && capOs.toLowerCase() !== 'android') { vAndroid = ''; }
+      if (ua.android) { vAndroid = ' ' + ua.android; }
+      return {
+        kind: 'ok',
+        kicker: 'COMPATIBLE CON ADB',
+        title: 'Whale OS sobre Android' + vAndroid,
+        text: 'Tu televisor lleva Android por dentro' + (vAndroid ? ' (Android' + vAndroid + ')' : '') + '. Eso significa que Ajustes puede esconder las «Opciones de desarrollador» y la depuración de red (ADB, puerto 5555), la vía segura para instalar apps y quitar bloat.',
+        list: [
+          'Ajustes → Acerca de → pulsa 7 veces en «Compilación».',
+          'Opciones de desarrollador → activa la Depuración de red.',
+          'Conéctate desde el PC con adb connect IP:5555.'
+        ],
+        action: { label: 'Abrir la guía ADB', view: 'guide' }
+      };
+    }
+    if (knownOs && /linux|tizen|webos|rtos/i.test(capOs)) {
+      return {
+        kind: 'warn',
+        kicker: 'VARIANTE LINUX',
+        title: 'Whale OS sin Android dentro',
+        text: 'La API de Whale informa «' + capOs + '». En esta variante no existe el modo desarrollador de Android ni ADB, así que no hay ajustes ocultos que activar. La alternativa fiable es conectar un box o stick Android TV por HDMI.',
+        list: [
+          'Un box Android TV por HDMI te da Android real, con Play Store y Widevine.',
+          'Conserva la TV tal cual: lo que funciona en Whale OS (HTML5) sigue usándose.',
+          'No intentes flashear: Secure Boot rechaza firmware sin firmar.'
+        ],
+        action: null
+      };
+    }
+    return {
+      kind: 'demo',
+      kicker: 'MODO DEMO',
+      title: 'No parece una TV Whale',
+      text: 'La API de dispositivo de Whale no respondió y este navegador no se identifica como Whale OS. Así se verá también en un PC o en el emulador: puedes probar toda la app con las flechas, OK y Atrás.',
+      list: [
+        'En tu Sankey real, este panel se rellena con la API de Whale.',
+        'Recorre «Guía ADB» y «Comandos» para ver el contenido.',
+        'El reloj y la configuración de esta app ya funcionan.'
+      ],
+      action: { label: 'Abrir la guía ADB', view: 'guide' }
+    };
+  }
+
+  /* ================================================================
+     Render: inicio
+     ================================================================ */
+  function renderHome() {
+    var v = verdict();
+    var ua = parseUA();
+    var kicker = byId('home-kicker');
+    kicker.textContent = v.kicker;
+    kicker.className = 'hero-card-kicker' + (v.kind === 'ok' ? ' is-ok' : v.kind === 'warn' ? ' is-warn' : ' is-demo');
+    byId('home-title').textContent = v.title;
+    byId('home-text').textContent = v.text;
+
+    var chips = byId('home-chips');
+    chips.innerHTML = '';
+    var model = cleanValue(apiVal('Product.model') !== '' ? apiVal('Product.model') : ua.model);
+    if (model === '—' && ua.brand) { model = ua.brand; }
+    var system = cleanValue(apiVal('Capability.os'));
+    if (system === '—') { system = ua.android ? 'Android ' + ua.android : (device.apiState === 'ready' ? '—' : '…'); }
+    var whale = ua.whale ? (ua.whale === 'sí' ? 'Detectado' : 'WhaleTV ' + ua.whale) : '—';
+    var firmware = cleanValue(apiVal('Product.firmwareVersion'));
+    if (firmware === '—') { firmware = cleanValue(apiVal('Product.firmwareComponentID')); }
+    if (firmware === '—') { firmware = cleanValue(ua.firmware); }
+
+    var chipData = [['Modelo', model], ['Sistema', system], ['Whale', whale], ['Firmware', firmware]];
+    for (var i = 0; i < chipData.length; i++) {
+      var wrap = document.createElement('div');
+      wrap.className = 'chip';
+      var dt = document.createElement('dt');
+      dt.textContent = chipData[i][0];
+      var dd = document.createElement('dd');
+      dd.textContent = chipData[i][1];
+      dd.title = chipData[i][1];
+      wrap.appendChild(dt);
+      wrap.appendChild(dd);
+      chips.appendChild(wrap);
+    }
+  }
+
+  /* ================================================================
+     Render: mi televisor
+     ================================================================ */
+  function appendRow(panel, name, value, mono) {
+    var row = document.createElement('div');
+    row.className = 'row';
+    var n = document.createElement('span');
+    n.className = 'row-name';
+    n.textContent = name;
+    var val = document.createElement('span');
+    val.className = 'row-val' + (mono ? ' mono' : '');
+    val.textContent = value;
+    row.appendChild(n);
+    row.appendChild(val);
+    panel.appendChild(row);
+  }
+
+  function renderDevice() {
+    var ua = parseUA();
+    var panel = byId('info-panel');
+    panel.innerHTML = '';
+
+    var brandModel = ua.brand && ua.model ? ua.brand + ' · ' + ua.model : (ua.model || '—');
+    var fw = cleanValue(apiVal('Product.firmwareVersion'));
+    if (fw === '—') { fw = cleanValue(apiVal('Product.firmwareComponentID')); }
+    if (fw === '—') { fw = cleanValue(ua.firmware); }
+    var engine = cleanValue(apiVal('Capability.browserEngine'));
+    if (ua.chrome) { engine = (engine === '—' ? '' : engine + ' · ') + 'Chrome ' + ua.chrome; }
+    if (!engine) { engine = '—'; }
+    var whaleUa = ua.whale ? (ua.whale === 'sí' ? 'Detectado' : 'WhaleTV/' + ua.whale) : '—';
+
+    var rows = [
+      ['Sistema (API Whale)', cleanValue(apiVal('Capability.os')), false],
+      ['Marca (API Whale)', cleanValue(apiVal('Channel.brand')), false],
+      ['Fabricante (API Whale)', cleanValue(apiVal('Channel.vendor')), false],
+      ['Modelo (API Whale)', cleanValue(apiVal('Product.model')), false],
+      ['Plataforma', cleanValue(apiVal('Product.platform')), true],
+      ['Firmware', fw, true],
+      ['Modelo (User-Agent)', brandModel, false],
+      ['Whale TV (User-Agent)', whaleUa, false],
+      ['Android (User-Agent)', ua.android ? ua.android : '—', false],
+      ['Motor del navegador', engine, false],
+      ['Pantalla', window.innerWidth + ' × ' + window.innerHeight + ' px', false],
+      ['Conexión', (typeof navigator.onLine === 'boolean' ? (navigator.onLine ? 'En línea' : 'Sin conexión') : '—'), false],
+      ['API de dispositivo', API_STATE_TEXT[device.apiState] || '—', false]
+    ];
+    for (var i = 0; i < rows.length; i++) {
+      appendRow(panel, rows[i][0], rows[i][1], rows[i][2]);
+    }
+
+    var uaLine = document.createElement('p');
+    uaLine.className = 'ua';
+    uaLine.textContent = 'User-Agent: ' + (ua.raw || 'no disponible');
+    panel.appendChild(uaLine);
+
+    var v = verdict();
+    var box = byId('verdict');
+    box.className = 'panel verdict' + (v.kind === 'ok' ? ' is-ok' : v.kind === 'warn' ? ' is-warn' : ' is-demo');
+    byId('verdict-kicker').textContent = v.kicker;
+    byId('verdict-title').textContent = v.title;
+    byId('verdict-text').textContent = v.text;
+
+    var list = byId('verdict-list');
+    list.innerHTML = '';
+    for (var j = 0; j < v.list.length; j++) {
+      var li = document.createElement('li');
+      li.textContent = v.list[j];
+      list.appendChild(li);
+    }
+
+    var actions = byId('verdict-actions');
+    actions.innerHTML = '';
+    if (v.action) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-primary focusable';
+      btn.textContent = v.action.label;
+      btn.setAttribute('data-go', v.action.view);
+      actions.appendChild(btn);
+    }
+  }
+
+  /* ================================================================
+     Render: guía
+     ================================================================ */
+  function renderDots() {
+    var dots = byId('guide-dots');
+    dots.innerHTML = '';
+    for (var i = 0; i < STEPS.length; i++) {
+      var d = document.createElement('span');
+      d.className = 'dot' + (i === state.step ? ' is-active' : i < state.step ? ' is-done' : '');
+      dots.appendChild(d);
+    }
+  }
+
+  function renderStep() {
+    var s = STEPS[state.step];
+    byId('step-kicker').textContent = 'PASO ' + (state.step + 1) + ' DE ' + STEPS.length;
+    byId('step-title').textContent = s.title;
+    byId('step-text').textContent = s.text;
+
+    var code = byId('step-code');
+    if (s.code) { code.textContent = s.code; code.hidden = false; } else { code.textContent = ''; code.hidden = true; }
+
+    var tip = byId('step-tip');
+    if (s.tip) { byId('step-tip-text').textContent = s.tip; tip.hidden = false; } else { tip.hidden = true; }
+
+    byId('guide-count').textContent = (state.step + 1) + ' de ' + STEPS.length;
+
+    var prev = byId('step-prev');
+    var next = byId('step-next');
+    var wasPrev = document.activeElement === prev;
+    var wasNext = document.activeElement === next;
+    prev.disabled = state.step === 0;
+    next.disabled = state.step === STEPS.length - 1;
+    if (state.view === 'guide') {
+      if (wasPrev && prev.disabled) { next.focus(); }
+      if (wasNext && next.disabled) { prev.focus(); }
+    }
+    renderDots();
+  }
+
+  function setStep(i) {
+    if (i < 0) { i = 0; }
+    if (i > STEPS.length - 1) { i = STEPS.length - 1; }
+    state.step = i;
+    renderStep();
+  }
+
+  /* ================================================================
+     Render: comandos
+     ================================================================ */
+  function buildCommands() {
+    var list = byId('cmd-list');
+    list.innerHTML = '';
+    for (var i = 0; i < COMMANDS.length; i++) {
+      var item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'cmd-item focusable';
+      item.setAttribute('data-index', String(i));
+      item.setAttribute('role', 'option');
+      var num = document.createElement('span');
+      num.className = 'num';
+      num.textContent = pad2(i + 1);
+      var lbl = document.createElement('span');
+      lbl.className = 'lbl';
+      lbl.textContent = COMMANDS[i].title;
+      item.appendChild(num);
+      item.appendChild(lbl);
+      list.appendChild(item);
+    }
+    showCommand(0);
+  }
+
+  function showCommand(i) {
+    if (i < 0 || i >= COMMANDS.length) { return; }
+    state.cmd = i;
+    var c = COMMANDS[i];
+    byId('cmd-kicker').textContent = 'COMANDO ' + pad2(i + 1) + ' DE ' + pad2(COMMANDS.length);
+    byId('cmd-title').textContent = c.title;
+    byId('cmd-code').textContent = c.cmd;
+    byId('cmd-desc').textContent = c.desc;
+    var items = byId('cmd-list').querySelectorAll('.cmd-item');
+    for (var k = 0; k < items.length; k++) {
+      items[k].setAttribute('aria-selected', k === i ? 'true' : 'false');
+    }
+  }
+
+  /* ================================================================
+     Navegación entre pantallas
+     ================================================================ */
+  var HINT_EXTRA = {
+    home: '',
+    device: '',
+    guide: '◀ ▶ o CH+ / CH− cambian de paso',
+    cmds: '▲ ▼ eligen comando',
+    settings: ''
+  };
+
+  function focusMenu() {
+    var item = document.querySelector('.menu-item[data-view="' + state.view + '"]');
+    if (item) { item.focus(); }
+  }
+
+  function showView(name, opts) {
+    opts = opts || {};
+    if (name === 'exit') { openExit(); return; }
+    var screens = document.querySelectorAll('.screen');
+    for (var i = 0; i < screens.length; i++) {
+      screens[i].hidden = screens[i].getAttribute('data-screen') !== name ? true : false;
+    }
+    var items = document.querySelectorAll('.menu-item');
+    for (var j = 0; j < items.length; j++) {
+      var on = items[j].getAttribute('data-view') === name;
+      if (on) { items[j].className = 'menu-item focusable is-active'; items[j].setAttribute('aria-current', 'page'); }
+      else { items[j].className = 'menu-item focusable'; items[j].removeAttribute('aria-current'); }
+    }
+    state.view = name;
+    byId('hint-extra').textContent = HINT_EXTRA[name] || '';
+    if (name === 'device') { renderDevice(); }
+    if (name === 'home') { renderHome(); }
+    if (name === 'guide') { renderStep(); }
+    if (name === 'settings') { applySettings(); }
+
+    if (opts.fromMenu) {
+      focusMenu();
+    } else {
+      var screen = document.querySelector('.screen[data-screen="' + name + '"]');
+      var first = screen ? screen.querySelector('.focusable') : null;
+      if (first) {
+        var prev = byId('step-prev');
+        var next = byId('step-next');
+        if (name === 'guide') {
+          first = next && !next.disabled ? next : prev;
+        }
+        first.focus();
+      }
+    }
+  }
+
+  /* ================================================================
+     Foco y navegación espacial (4 teclas del mando)
+     ================================================================ */
+  function getFocusables() {
+    var scope = state.overlay ? byId('exit-overlay') : byId('app');
+    var nodes = scope.querySelectorAll('.focusable');
+    var out = [];
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.disabled) { continue; }
+      if (el.getClientRects().length === 0) { continue; }
+      out.push(el);
+    }
+    return out;
+  }
+
+  function spatialCandidate(items, current, dir) {
+    var cr = current.getBoundingClientRect();
+    var ccx = cr.left + cr.width / 2;
+    var ccy = cr.top + cr.height / 2;
+    var best = null;
+    var bestScore = Infinity;
+
+    for (var i = 0; i < items.length; i++) {
+      var el = items[i];
+      if (el === current) { continue; }
+      var r = el.getBoundingClientRect();
+      if (r.width === 0 && r.height === 0) { continue; }
+      var x = r.left + r.width / 2;
+      var y = r.top + r.height / 2;
+      var dx = x - ccx;
+      var dy = y - ccy;
+      var primary, secondary;
+      if (dir === 'left') {
+        if (dx > -2) { continue; }
+        primary = -dx; secondary = Math.abs(dy);
+      } else if (dir === 'right') {
+        if (dx < 2) { continue; }
+        primary = dx; secondary = Math.abs(dy);
+      } else if (dir === 'up') {
+        if (dy > -2) { continue; }
+        primary = -dy; secondary = Math.abs(dx);
+      } else {
+        if (dy < 2) { continue; }
+        primary = dy; secondary = Math.abs(dx);
+      }
+      var score = primary + secondary * 2.4;
+      if (score < bestScore) { bestScore = score; best = el; }
+    }
+    return best;
+  }
+
+  function activeScreen() {
+    return document.querySelector('.screen[data-screen="' + state.view + '"]');
+  }
+
+  function moveFocus(dir) {
+    var items = getFocusables();
+    if (!items.length) { return; }
+    var current = document.activeElement;
+    if (!current || items.indexOf(current) === -1) { items[0].focus(); return; }
+
+    var topbar = document.querySelector('.topbar');
+    var screen = activeScreen();
+    var inMenu = !!(topbar && topbar.contains(current));
+    var inScreen = !!(screen && screen.contains(current));
+
+    /* Desde la barra superior, bajar entra en la pantalla activa. */
+    if (dir === 'down' && inMenu && screen) {
+      for (var k = 0; k < items.length; k++) {
+        if (screen.contains(items[k])) { items[k].focus(); return; }
+      }
+    }
+
+    /* Dentro de una pantalla, arriba/abajo no saltan al menú hasta salir de ella. */
+    if (inScreen && (dir === 'up' || dir === 'down')) {
+      var inside = [];
+      for (var m = 0; m < items.length; m++) {
+        if (screen.contains(items[m])) { inside.push(items[m]); }
+      }
+      var cand = spatialCandidate(inside, current, dir);
+      if (cand) { cand.focus(); return; }
+      if (dir === 'up') { focusMenu(); return; }
+      return;
+    }
+
+    var best = spatialCandidate(items, current, dir);
+    if (best) { best.focus(); }
+  }
+
+  function activate(el) {
+    if (el && typeof el.click === 'function') { el.click(); }
+  }
+
+  /* ================================================================
+     Diálogo de salida
+     ================================================================ */
+  function openExit() {
+    if (state.overlay) { return; }
+    state.overlay = true;
+    byId('exit-title').textContent = '¿Cerrar Panel Whale?';
+    byId('exit-text').textContent = 'Volverás al escritorio de tu Whale OS. Puedes abrir la app de nuevo desde la pantalla de inicio.';
+    byId('exit-ok').hidden = false;
+    byId('exit-cancel').textContent = 'Cancelar';
+    byId('exit-overlay').hidden = false;
+    byId('app').setAttribute('aria-hidden', 'true');
+    byId('exit-cancel').focus();
+  }
+
+  function closeExit() {
+    if (!state.overlay) { return; }
+    state.overlay = false;
+    byId('exit-overlay').hidden = true;
+    byId('app').removeAttribute('aria-hidden');
+    focusMenu();
+  }
+
+  function exitApp() {
+    var closed = false;
+    try {
+      if (typeof window.SmartTvA_API !== 'undefined' && window.SmartTvA_API && typeof window.SmartTvA_API.exit === 'function') {
+        window.SmartTvA_API.exit();
+        closed = true;
+      }
+    } catch (e) {}
+    try { window.close(); } catch (e2) {}
+    window.setTimeout(function () {
+      if (closed || window.closed) { return; }
+      /* Navegador de escritorio: window.close() no cierra una pestaña que no abrió un script. */
+      byId('exit-title').textContent = 'Ya puedes cerrar esta pestaña';
+      byId('exit-text').textContent = 'En la televisión, la app se cierra con el botón Atrás o al confirmar aquí. En un navegador de escritorio, cierra la pestaña manualmente.';
+      byId('exit-ok').hidden = true;
+      byId('exit-cancel').textContent = 'Volver a la app';
+      byId('exit-cancel').focus();
+    }, 300);
+  }
+
+  /* ================================================================
+     Teclado / mando
+     ================================================================ */
+  var KEYS = {
+    enter: { codes: [13], names: ['Enter'] },
+    left: { codes: [37], names: ['ArrowLeft', 'Left'] },
+    up: { codes: [38], names: ['ArrowUp', 'Up'] },
+    right: { codes: [39], names: ['ArrowRight', 'Right'] },
+    down: { codes: [40], names: ['ArrowDown', 'Down'] },
+    back: { codes: [8, 27, 4, 111], names: ['Backspace', 'Escape', 'GoBack', 'BrowserBack', 'XF86Back'] },
+    chUp: { codes: [33, 166], names: ['PageUp', 'ChannelUp'] },
+    chDown: { codes: [34, 167], names: ['PageDown', 'ChannelDown'] }
+  };
+
+  function matchKey(e, spec) {
+    var code = e.keyCode || e.which || 0;
+    if (spec.codes.indexOf(code) >= 0) { return true; }
+    var key = e.key || '';
+    return !!key && spec.names.indexOf(key) >= 0;
+  }
+
+  function isTypingTarget(el) {
+    if (!el) { return false; }
+    if (el.tagName && el.tagName.toLowerCase() === 'input') { return true; }
+    if (el.isContentEditable) { return true; }
+    return false;
+  }
+
+  function onBack() {
+    if (state.overlay) { closeExit(); return; }
+    if (state.view !== 'home') { showView('home', { fromMenu: false }); focusMenu(); return; }
+    openExit();
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (isTypingTarget(e.target || document.activeElement)) { return; }
+
+    if (matchKey(e, KEYS.back)) {
+      e.preventDefault();
+      if (e.stopPropagation) { e.stopPropagation(); }
+      onBack();
+      return;
+    }
+
+    if (state.view === 'guide' && !state.overlay) {
+      if (matchKey(e, KEYS.chUp)) { e.preventDefault(); setStep(state.step - 1); return; }
+      if (matchKey(e, KEYS.chDown)) { e.preventDefault(); setStep(state.step + 1); return; }
+      var num = (e.keyCode || 0) - 48;
+      if (/^[1-9]$/.test(String(num)) && num >= 1 && num <= STEPS.length) {
+        e.preventDefault();
+        setStep(num - 1);
+        return;
+      }
+    }
+
+    if (matchKey(e, KEYS.left)) { e.preventDefault(); moveFocus('left'); return; }
+    if (matchKey(e, KEYS.right)) { e.preventDefault(); moveFocus('right'); return; }
+    if (matchKey(e, KEYS.up)) { e.preventDefault(); moveFocus('up'); return; }
+    if (matchKey(e, KEYS.down)) { e.preventDefault(); moveFocus('down'); return; }
+
+    if (matchKey(e, KEYS.enter) || (e.keyCode || 0) === 32) {
+      e.preventDefault();
+      activate(document.activeElement);
+      return;
+    }
+  }, true);
+
+  /* ================================================================
+     Acciones de interfaz
+     ================================================================ */
+  document.addEventListener('click', function (e) {
+    var node = e.target;
+    var go = null;
+    var view = null;
+    var setting = null;
+    while (node && node !== document) {
+      if (node.getAttribute) {
+        if (!go) { go = node.getAttribute('data-go'); }
+        if (!view) { view = node.getAttribute('data-view'); }
+        if (!setting) { setting = node.getAttribute('data-setting'); }
+      }
+      node = node.parentNode;
+    }
+
+    if (go) { showView(go, { fromMenu: false }); return; }
+    if (view) {
+      if (view === 'exit') { openExit(); return; }
+      showView(view, { fromMenu: true });
+      return;
+    }
+    if (setting) { toggleSetting(setting); }
+  }, false);
+
+  document.addEventListener('focusin', function (e) {
+    var t = e.target;
+    if (t && t.className && String(t.className).indexOf('cmd-item') >= 0) {
+      showCommand(parseIntOr(t.getAttribute('data-index'), 0));
+    }
+    if (t && t.scrollIntoView) {
+      try { t.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+      catch (err) { try { t.scrollIntoView(false); } catch (err2) {} }
+    }
+  }, false);
+
+  function toggleSetting(name) {
+    if (name === 'big') { settings.big = !settings.big; saveSettings(); applySettings(); }
+    if (name === 'h24') { settings.h24 = !settings.h24; saveSettings(); applySettings(); }
+    if (name === 'reset') {
+      settings = { big: false, h24: true };
+      saveSettings();
+      applySettings();
+      byId('set-reset-val').textContent = 'Hecho ✓';
+      window.setTimeout(function () { byId('set-reset-val').textContent = '↺ Aplicar'; }, 1400);
+    }
+  }
+
+  byId('step-prev').addEventListener('click', function () { setStep(state.step - 1); });
+  byId('step-next').addEventListener('click', function () { setStep(state.step + 1); });
+  byId('exit-cancel').addEventListener('click', closeExit);
+  byId('exit-ok').addEventListener('click', exitApp);
+  byId('refresh-btn').addEventListener('click', function () {
+    initDeviceApi(true);
+    byId('refresh-btn').textContent = 'Lectura actualizada ✓';
+    window.setTimeout(function () { byId('refresh-btn').textContent = 'Actualizar lectura'; }, 1400);
+  });
+
+  window.addEventListener('resize', function () {
+    if (state.view === 'device') { renderDevice(); }
+  });
+  window.addEventListener('online', function () { if (state.view === 'device') { renderDevice(); } });
+  window.addEventListener('offline', function () { if (state.view === 'device') { renderDevice(); } });
+
+  /* ================================================================
+     Arranque
+     ================================================================ */
+  buildCommands();
+  applySettings();
+  renderStep();
+  renderHome();
+  renderDevice();
+  renderClock();
+  window.setInterval(renderClock, 10000);
+
+  showView('home', { fromMenu: true });
+  initDeviceApi(false);
+
+  /* pequeña API para pruebas automatizadas */
+  window.PanelWhale = {
+    showView: showView,
+    setStep: setStep,
+    verdict: verdict,
+    state: state
+  };
+})();
+</script>
+</body>
+</html>

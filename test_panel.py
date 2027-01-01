@@ -1,0 +1,333 @@
+"""Pruebas automáticas de Panel Whale en Chromium (Playwright).
+
+Comprueban los requisitos de publicación de Whale TV que dependen de la app:
+MIME text/html con UTF-8, navegación con las 4 teclas del mando, OK, Atrás
+(con confirmación de salida) y que ninguna pantalla desborde en 720p.
+"""
+from __future__ import annotations
+
+import json
+import threading
+import unittest
+
+try:
+    from playwright.sync_api import sync_playwright
+except ImportError:  # pragma: no cover
+    sync_playwright = None
+
+import server
+
+DEVICE_INFO_ANDROID = {
+    "Channel": {"appStore": "Zeasn", "vendor": "CVTE", "brand": "Sankey"},
+    "Product": {
+        "platform": "WHALEOS10",
+        "year": "2025",
+        "model": "SMART2KTVSE",
+        "firmwareComponentID": "WHALEOS-S2C.00000001",
+        "firmwareVersion": "205.002.090.000",
+    },
+    "Capability": {"os": "Android", "browserEngine": "Blink", "supportUHD": "False"},
+}
+
+UA_ANDROID = (
+    "Mozilla/5.0 (Linux; Android 13; WhaleTV) AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/101.0.4951.61 Safari/537.36 OPR/46.0.2207.0 OMI/4.20.4.54 "
+    "Model/Sankey-CLED32SDL7(205.002.090.000;_TV_am30ap_WhaleOS10) SignOn/2.0 "
+    "WhaleTV/10.0 NETTV/4.6.0.1 SmartTvA/5.0.0 es"
+)
+
+VIEWS = ["home", "device", "guide", "cmds", "settings"]
+
+
+@unittest.skipUnless(sync_playwright, "Prueba de navegador opcional: instala playwright")
+class PanelTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.httpd = server.make_server("127.0.0.1", 0)
+        cls.thread = threading.Thread(target=cls.httpd.serve_forever, daemon=True)
+        cls.thread.start()
+        cls.base = f"http://127.0.0.1:{cls.httpd.server_address[1]}/"
+        cls.playwright = sync_playwright().start()
+        cls.browser = cls.playwright.chromium.launch(channel="chrome", headless=True)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.playwright.stop()
+        cls.httpd.shutdown()
+        cls.httpd.server_close()
+
+    # -- utilidades -------------------------------------------------
+    def new_page(self, user_agent=None, device_info=None, width=1280, height=720):
+        ctx = self.browser.new_context(
+            viewport={"width": width, "height": height},
+            user_agent=user_agent or None,
+        )
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda err: errors.append(str(err)))
+        page.on(
+            "console",
+            lambda msg: errors.append(msg.text)
+            if msg.type == "error" and "Failed to load resource" not in msg.text
+            else None,
+        )
+
+        def route(r):
+            url = r.request.url
+            if url.startswith(self.base) or url.startswith("data:"):
+                r.continue_()
+            else:
+                r.abort()
+
+        page.route("**/*", route)
+        if device_info is not None:
+            page.add_init_script(
+                "window.DeviceInfo = %s;"
+                "window.onDeviceInfoReady = function (cb) { cb(window.DeviceInfo); };" % json.dumps(device_info)
+            )
+        page.goto(self.base, wait_until="load")
+        self.addCleanup(ctx.close)
+        return page, errors
+
+    def wait_kicker(self, page, selector, text, timeout=12000):
+        page.wait_for_function(
+            "([sel, txt]) => (document.querySelector(sel) || {}).textContent.includes(txt)",
+            arg=[selector, text],
+            timeout=timeout,
+        )
+
+    def visible(self, page, screen):
+        return page.evaluate(
+            "(name) => !document.querySelector('.screen[data-screen=\"' + name + '\"]').hidden",
+            screen,
+        )
+
+    def focused_id(self, page):
+        return page.evaluate("() => (document.activeElement && (document.activeElement.id || document.activeElement.getAttribute('data-view') || document.activeElement.getAttribute('data-index') || document.activeElement.textContent.trim().slice(0,30))) || ''")
+
+    # -- pruebas ----------------------------------------------------
+    def test_01_mime_type_utf8(self):
+        import urllib.request
+
+        with urllib.request.urlopen(self.base) as resp:
+            ctype = resp.headers.get("Content-Type", "")
+            body = resp.read().decode("utf-8")
+        self.assertTrue(ctype.lower().startswith("text/html"), ctype)
+        self.assertIn("charset=utf-8", ctype.lower())
+        self.assertIn("Panel Whale", body)
+        self.assertIn("lang=\"es\"", body)
+
+    def test_02_demo_mode_without_tv(self):
+        page, errors = self.new_page()
+        self.wait_kicker(page, "#home-kicker", "MODO DEMO")
+        self.assertIn("No parece una TV Whale", page.inner_text("#home-title"))
+        self.assertEqual(page.locator(".fact").count(), 3)
+        self.assertEqual(page.locator("#home-chips .chip").count(), 4)
+        self.assertEqual(errors, [])
+
+    def test_03_android_verdict_from_whale_api(self):
+        page, errors = self.new_page(user_agent=UA_ANDROID, device_info=DEVICE_INFO_ANDROID)
+        self.wait_kicker(page, "#home-kicker", "COMPATIBLE CON ADB")
+        self.assertIn("Android 13", page.inner_text("#home-title"))
+        self.assertIn("COMPATIBLE CON ADB", page.inner_text("#verdict-kicker"))
+        page.click('.menu-item[data-view="device"]')
+        self.assertTrue(self.visible(page, "device"))
+        panel = page.inner_text("#info-panel")
+        for expected in ["Android", "Sankey", "SMART2KTVSE", "205.002.090.000", "WhaleTV/10.0", "Chrome 101", "1280 × 720"]:
+            self.assertIn(expected, panel)
+        self.assertIn("User-Agent:", panel)
+        # la acción del veredicto lleva a la guía
+        page.click("#verdict-actions button")
+        self.assertTrue(self.visible(page, "guide"))
+        self.assertIn("PASO 1 DE 8", page.inner_text("#step-kicker"))
+        self.assertEqual(errors, [])
+
+    def test_04_linux_variant_verdict(self):
+        info = {
+            "Channel": {"vendor": "X", "brand": "Y"},
+            "Product": {"model": "Z", "platform": "LINUX"},
+            "Capability": {"os": "Linux"},
+        }
+        page, _ = self.new_page(device_info=info)
+        self.wait_kicker(page, "#verdict-kicker", "VARIANTE LINUX")
+        self.assertIn("sin Android dentro", page.inner_text("#verdict-title"))
+        self.assertIn("box", page.inner_text("#verdict-text"))
+
+    def test_05_remote_four_keys_and_ok(self):
+        page, _ = self.new_page()
+        self.wait_kicker(page, "#home-kicker", "MODO DEMO")
+        self.assertEqual(self.focused_id(page), "home")  # foco inicial en el menú
+        page.keyboard.press("ArrowRight")
+        self.assertEqual(self.focused_id(page), "device")
+        page.keyboard.press("Enter")
+        self.assertTrue(self.visible(page, "device"))
+        page.keyboard.press("ArrowRight")
+        self.assertEqual(self.focused_id(page), "guide")
+        page.keyboard.press("ArrowRight")
+        self.assertEqual(self.focused_id(page), "cmds")
+        page.keyboard.press("ArrowLeft")
+        self.assertEqual(self.focused_id(page), "guide")
+        page.keyboard.press("ArrowLeft")
+        self.assertEqual(self.focused_id(page), "device")
+        # dentro de la pantalla, bajar lleva a un control de la propia pantalla
+        page.keyboard.press("ArrowDown")
+        first = self.focused_id(page)
+        self.assertIn(first, ("refresh-btn", "Abrir la guía ADB"))
+        if first == "refresh-btn":
+            page.keyboard.press("ArrowDown")
+            self.assertIn("Abrir la guía ADB", self.focused_id(page))
+        else:
+            # desde el botón del veredicto, arriba lleva al menú o al botón de refrescar
+            page.keyboard.press("ArrowUp")
+            self.assertIn(self.focused_id(page), ("refresh-btn", "device"))
+
+    def test_06_back_returns_home_and_exit_confirms(self):
+        page, _ = self.new_page()
+        self.wait_kicker(page, "#home-kicker", "MODO DEMO")
+        page.click('.menu-item[data-view="cmds"]')
+        self.assertTrue(self.visible(page, "cmds"))
+        page.keyboard.press("Escape")  # Atrás
+        self.assertTrue(self.visible(page, "home"))
+        self.assertFalse(self.visible(page, "cmds"))
+
+        for _ in range(5):
+            page.keyboard.press("ArrowRight")
+        self.assertEqual(self.focused_id(page), "exit")
+        page.keyboard.press("Enter")
+        self.assertFalse(page.locator("#exit-overlay").get_attribute("hidden") is not None)
+        self.assertEqual(self.focused_id(page), "exit-cancel")
+        page.keyboard.press("Escape")  # cancelar con Atrás
+        self.assertIsNotNone(page.locator("#exit-overlay").get_attribute("hidden"))
+        self.assertEqual(self.focused_id(page), "home")
+
+        for _ in range(5):
+            page.keyboard.press("ArrowRight")
+        page.keyboard.press("Enter")
+        page.keyboard.press("ArrowRight")
+        self.assertEqual(self.focused_id(page), "exit-ok")
+        page.keyboard.press("Enter")
+        page.wait_for_function("document.getElementById('exit-title').textContent.includes('Ya puedes cerrar')", timeout=3000)
+
+    def test_07_guide_steps_and_remote_shortcuts(self):
+        page, _ = self.new_page()
+        page.click('.menu-item[data-view="guide"]')
+        self.assertTrue(self.visible(page, "guide"))
+        self.assertTrue(page.locator("#step-prev").is_disabled())
+        self.assertFalse(page.locator("#step-next").is_disabled())
+        self.assertIn("1 de 8", page.inner_text("#guide-count"))
+        self.assertEqual(page.locator("#guide-dots .dot").count(), 8)
+        page.click("#step-next")
+        self.assertIn("PASO 2 DE 8", page.inner_text("#step-kicker"))
+        self.assertIn("siete veces", page.inner_text("#step-text"))
+        page.keyboard.press("PageDown")  # CH+ del mando
+        self.assertIn("PASO 3 DE 8", page.inner_text("#step-kicker"))
+        page.keyboard.press("5")
+        self.assertIn("PASO 5 DE 8", page.inner_text("#step-kicker"))
+        self.assertIn("adb connect 192.168.1.150:5555", page.inner_text("#step-code"))
+        page.keyboard.press("PageUp")
+        self.assertIn("PASO 4 DE 8", page.inner_text("#step-kicker"))
+        # último paso: el botón siguiente se desactiva y el foco pasa atrás
+        page.keyboard.press("8")
+        self.assertIn("PASO 8 DE 8", page.inner_text("#step-kicker"))
+        self.assertTrue(page.locator("#step-next").is_disabled())
+        self.assertIn("no se puede", page.inner_text("#step-title"))
+
+    def test_08_commands_list_follows_focus(self):
+        page, _ = self.new_page()
+        page.click('.menu-item[data-view="cmds"]')
+        self.assertEqual(page.locator(".cmd-item").count(), 11)
+        page.keyboard.press("ArrowDown")  # del menú al primer comando
+        self.assertEqual(self.focused_id(page), "0")
+        self.assertIn("COMANDO 01", page.inner_text("#cmd-kicker"))
+        self.assertIn("adb connect", page.inner_text("#cmd-code"))
+        page.keyboard.press("ArrowDown")
+        self.assertEqual(self.focused_id(page), "1")
+        self.assertIn("Comprobar la conexión", page.inner_text("#cmd-title"))
+        self.assertIn("adb devices", page.inner_text("#cmd-code"))
+        page.keyboard.press("ArrowUp")
+        self.assertEqual(self.focused_id(page), "0")
+        for _ in range(10):
+            page.keyboard.press("ArrowDown")
+        self.assertEqual(self.focused_id(page), "10")
+        self.assertIn("adb disconnect", page.inner_text("#cmd-code"))
+
+    def test_09_settings_toggle_and_persist(self):
+        page, _ = self.new_page()
+        page.click('.menu-item[data-view="settings"]')
+        page.keyboard.press("ArrowDown")
+        self.assertEqual(self.focused_id(page), "set-big")
+        page.keyboard.press("Enter")
+        self.assertEqual(page.evaluate("document.documentElement.className"), "is-big")
+        self.assertEqual(page.inner_text("#set-big-val"), "Grande")
+        page.keyboard.press("ArrowDown")
+        self.assertEqual(self.focused_id(page), "set-h24")
+        page.keyboard.press("Enter")
+        self.assertEqual(page.inner_text("#set-h24-val"), "No")
+        clock = page.inner_text("#clock-time")
+        self.assertRegex(clock, r"a\. m\.|p\. m\.")
+        page.reload(wait_until="load")
+        self.assertEqual(page.evaluate("document.documentElement.className"), "is-big")
+        page.click('.menu-item[data-view="settings"]')
+        self.assertEqual(page.inner_text("#set-h24-val"), "No")
+        page.keyboard.press("ArrowDown")
+        page.keyboard.press("ArrowDown")
+        page.keyboard.press("ArrowDown")
+        self.assertEqual(self.focused_id(page), "set-reset")
+        page.keyboard.press("Enter")
+        self.assertEqual(page.evaluate("document.documentElement.className"), "")
+        self.assertEqual(page.inner_text("#set-h24-val"), "Sí")
+
+    def test_10_clock_shows_time_and_date(self):
+        page, _ = self.new_page()
+        self.assertRegex(page.inner_text("#clock-time"), r"^\d{2}:\d{2}$")
+        date = page.inner_text("#clock-date")
+        self.assertRegex(date, r"^(lunes|martes|miércoles|jueves|viernes|sábado|domingo) \d{1,2} de [a-z]+$")
+
+    def test_11_layout_no_overflow(self):
+        page, _ = self.new_page()
+        self.wait_kicker(page, "#home-kicker", "MODO DEMO")
+        sizes = [(960, 540), (1280, 720), (1920, 1080)]
+        probe = """() => {
+          const iw = window.innerWidth, ih = window.innerHeight;
+          const out = { iw, ih, overW: document.documentElement.scrollWidth > iw,
+                        overH: document.documentElement.scrollHeight > ih, bad: [] };
+          const sel = '.screen:not([hidden]) .panel, .screen:not([hidden]) .screen-head, ' +
+                      '.screen:not([hidden]) .guide-nav, .topbar, .hints, .screen:not([hidden]) .fact, ' +
+                      '.screen:not([hidden]) .btn';
+          document.querySelectorAll(sel).forEach(el => {
+            const r = el.getBoundingClientRect();
+            if (r.width === 0 && r.height === 0) return;
+            if (r.right > iw + 1 || r.bottom > ih + 1 || r.left < -1 || r.top < -1) {
+              out.bad.push((typeof el.className === 'string' ? el.className : el.tagName) + ' ' +
+                           Math.round(r.left) + ',' + Math.round(r.top) + ',' + Math.round(r.right) + ',' + Math.round(r.bottom));
+            }
+          });
+          // texto recortado dentro de los paneles que no tienen scroll
+          document.querySelectorAll('.screen:not([hidden]) .hero, .screen:not([hidden]) .step-card').forEach(el => {
+            if (el.scrollHeight > el.clientHeight + 2 && el.clientHeight > 0 && el.id !== 'step-card') {
+              out.bad.push('contenido recortado en .' + el.className + ' ' + el.scrollHeight + '>' + el.clientHeight);
+            }
+          });
+          return out;
+        }"""
+        for width, height in sizes:
+            page.set_viewport_size({"width": width, "height": height})
+            for big in (False, True):
+                if big:
+                    page.click('.menu-item[data-view="settings"]')
+                    page.evaluate("() => { localStorage.setItem('whalePanel.settings.v1', JSON.stringify({big:true,h24:true})); }")
+                    page.reload(wait_until="load")
+                    self.wait_kicker(page, "#home-kicker", "MODO DEMO")
+                for view in VIEWS:
+                    page.click(f'.menu-item[data-view="{view}"]')
+                    page.wait_for_timeout(60)
+                    res = page.evaluate(probe)
+                    ctx = f"{width}x{height} big={big} view={view}"
+                    self.assertFalse(res["overW"], f"scroll horizontal en {ctx}")
+                    self.assertFalse(res["overH"], f"scroll vertical en {ctx}")
+                    self.assertEqual(res["bad"], [], f"elementos fuera de pantalla en {ctx}: {res['bad']}")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
