@@ -1,4 +1,4 @@
-"""Genera capturas de las siete pantallas para revisión visual.
+"""Genera capturas de las ocho pantallas para revisión visual.
 
 Uso: python capturas.py
 """
@@ -14,7 +14,7 @@ import server
 from test_panel import DEVICE_INFO_ANDROID, UA_ANDROID
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "capturas")
-VIEWS = ["home", "optimize", "ads", "dns", "guide", "cmds", "settings"]
+VIEWS = ["home", "analysis", "optimize", "ads", "dns", "guide", "cmds", "settings"]
 
 
 def main():
@@ -43,6 +43,12 @@ def main():
             page.wait_for_timeout(1800)
             for v in VIEWS:
                 page.click(f'.menu-item[data-view="{v}"]')
+                if v == "analysis":
+                    page.click("#an-run")
+                    page.wait_for_timeout(500)
+                    page.click('[data-an-item="dns"]')
+                    page.click('[data-an-item="bloat"]')
+                    page.click("#an-confirm")
                 page.wait_for_timeout(120)
                 page.screenshot(path=os.path.join(OUT, f"{label}-{v}.png"))
             ctx.close()

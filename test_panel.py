@@ -37,8 +37,8 @@ UA_ANDROID = (
     "WhaleTV/10.0 NETTV/4.6.0.1 SmartTvA/5.0.0 es"
 )
 
-VIEWS = ["home", "optimize", "ads", "dns", "guide", "cmds", "settings"]
-MENU = ["home", "optimize", "ads", "dns", "guide", "cmds", "settings", "exit"]
+VIEWS = ["home", "analysis", "optimize", "ads", "dns", "guide", "cmds", "settings"]
+MENU = ["home", "analysis", "optimize", "ads", "dns", "guide", "cmds", "settings", "exit"]
 N_OPT = 8
 N_ADS = 6
 N_CMDS = 13
@@ -139,8 +139,14 @@ class PanelTests(unittest.TestCase):
         chips = page.inner_text("#home-chips")
         for expected in ["Sankey", "SMART2KTVSE", "Android 13", "0 de 8", "0 de 6"]:
             self.assertIn(expected, chips)
-        # la acción principal del hero lleva a Optimizar
-        page.click('.hero-actions button[data-go="optimize"]')
+        # la acción principal del hero lleva a Analizar
+        page.click('.hero-actions button[data-go="analysis"]')
+        self.assertTrue(self.visible(page, "analysis"))
+        page.click("#an-run")
+        self.wait_kicker(page, "#an-kicker", "COMPATIBLE")
+        self.assertIn("Compatible", page.inner_text("#an-title"))
+        self.assertEqual(page.locator("#an-list .an-item").count(), 5)
+        page.click('.menu-item[data-view="optimize"]')
         self.assertTrue(self.visible(page, "optimize"))
         self.assertEqual(page.locator("#opt-list .task-item").count(), N_OPT)
         self.assertIn("Borra las apps", page.inner_text("#opt-title"))
@@ -169,12 +175,23 @@ class PanelTests(unittest.TestCase):
         ]:
             self.assertIn(expected, dns)
         self.assertNotIn("dns.adguard.com\n\n# o el clásico", dns)
+        # en la variante Linux solo se ofrecen dos acciones manuales, sin ADB
+        page.click('.menu-item[data-view="analysis"]')
+        page.click("#an-run")
+        self.wait_kicker(page, "#an-kicker", "NO COMPATIBLE CON ADB")
+        self.assertEqual(page.locator("#an-list .an-item").count(), 2)
+        self.assertIn("router", page.inner_text("#an-list"))
+        self.assertNotIn("pm disable-user", page.inner_text("#an-list"))
         self.assertEqual(errors, [])
 
     def test_05_remote_four_keys_and_ok(self):
         page, _ = self.new_page()
         self.wait_kicker(page, "#home-kicker", "MODO DEMO")
         self.assertEqual(self.focused_id(page), "home")  # foco inicial en el menú
+        page.keyboard.press("ArrowRight")
+        self.assertEqual(self.focused_id(page), "analysis")
+        page.keyboard.press("Enter")
+        self.assertTrue(self.visible(page, "analysis"))
         page.keyboard.press("ArrowRight")
         self.assertEqual(self.focused_id(page), "optimize")
         page.keyboard.press("Enter")
@@ -345,6 +362,91 @@ class PanelTests(unittest.TestCase):
         page.click('.menu-item[data-view="optimize"]')
         self.assertEqual(page.inner_text("#opt-count"), "0 de 8")
         self.assertEqual(page.locator("#opt-list .task-item.is-done").count(), 0)
+
+    def test_13_analysis_waits_for_manual_confirmation(self):
+        page, errors = self.new_page()
+        self.wait_kicker(page, "#home-kicker", "MODO DEMO")
+        page.click('.hero-actions button[data-go="analysis"]')
+        self.assertTrue(self.visible(page, "analysis"))
+        self.assertIn("ANÁLISIS PENDIENTE", page.inner_text("#an-kicker"))
+        self.assertEqual(page.locator("#an-list .an-item").count(), 0)
+        self.assertTrue(page.locator("#an-confirm").is_disabled())
+        self.assertEqual(page.inner_text("#an-plan"), "")
+        # el botón Analizar lee la tele y muestra la lista, sin cambiar nada
+        page.click("#an-run")
+        self.wait_kicker(page, "#an-kicker", "MODO DEMO")
+        self.assertEqual(page.locator("#an-list .an-item").count(), 5)
+        self.assertTrue(page.locator("#an-confirm").is_disabled())
+        self.assertIn("Confirmar y ver comandos (0)", page.inner_text("#an-confirm"))
+        self.assertEqual(page.inner_text("#an-plan"), "")
+        # marcar dos acciones habilita la confirmación manual
+        page.click('[data-an-item="dns"]')
+        page.click('[data-an-item="bloat"]')
+        self.assertEqual(page.locator("#an-list .an-item.is-on").count(), 2)
+        self.assertIn("Sí, quitar", page.inner_text('[data-an-item="dns"]'))
+        self.assertIn("riesgo medio", page.inner_text('[data-an-item="bloat"]').lower())
+        self.assertFalse(page.locator("#an-confirm").is_disabled())
+        self.assertIn("(2)", page.inner_text("#an-confirm"))
+        self.assertEqual(page.inner_text("#an-plan"), "")
+        # confirmar muestra los comandos exactos y el foco pasa al plan
+        page.click("#an-confirm")
+        self.assertEqual(self.focused_id(page), "an-plan")
+        plan = page.inner_text("#an-plan")
+        for expected in [
+            "plan confirmado · 2 acciones",
+            "private_dns_specifier dns.adguard.com",
+            "pm disable-user",
+            "deshacer",
+            "pm enable",
+            "la app no ejecuta nada sola",
+        ]:
+            self.assertIn(expected, plan.lower())
+        # desmarcar una acción vuelve a pedir confirmación y quita el plan
+        page.click('[data-an-item="bloat"]')
+        self.assertIn("(1)", page.inner_text("#an-confirm"))
+        self.assertEqual(page.inner_text("#an-plan"), "")
+        # volver a analizar reinicia la confirmación
+        page.click("#an-confirm")
+        page.click("#an-run")
+        self.wait_kicker(page, "#an-kicker", "MODO DEMO")
+        self.assertTrue(page.locator("#an-confirm").is_disabled())
+        self.assertEqual(page.locator("#an-list .an-item.is-on").count(), 0)
+        self.assertEqual(errors, [])
+
+    def test_14_analysis_on_compatible_tv(self):
+        page, errors = self.new_page(user_agent=UA_ANDROID, device_info=DEVICE_INFO_ANDROID)
+        self.wait_kicker(page, "#home-kicker", "WHALE OS SOBRE ANDROID")
+        page.click('.hero-actions button[data-go="analysis"]')
+        self.assertTrue(self.visible(page, "analysis"))
+        self.assertIn("ANÁLISIS PENDIENTE", page.inner_text("#an-kicker"))
+        page.keyboard.press("ArrowDown")  # del menú al primer control de la pantalla
+        self.assertEqual(self.focused_id(page), "an-run")
+        page.keyboard.press("Enter")
+        self.wait_kicker(page, "#an-kicker", "COMPATIBLE · WHALE OS SOBRE ANDROID")
+        self.assertIn("Compatible", page.inner_text("#an-title"))
+        self.assertIn("Nada se ha cambiado", page.inner_text("#an-note"))
+        chips = page.inner_text("#an-chips")
+        for expected in ["sankey", "android 13", "adb por red", "sí"]:
+            self.assertIn(expected, chips.lower())
+        self.assertEqual(page.locator("#an-list .an-item").count(), 5)
+        self.assertIn("riesgo medio", page.inner_text('[data-an-item="bloat"]').lower())
+        self.assertTrue(page.locator("#an-confirm").is_disabled())
+        self.assertEqual(page.inner_text("#an-plan"), "")
+        # la confirmación es manual: con una acción marcada ya se puede confirmar
+        page.click('[data-an-item="bloat"]')
+        page.click('[data-an-item="privacy"]')
+        self.assertIn("(2)", page.inner_text("#an-confirm"))
+        page.click("#an-confirm")
+        plan = page.inner_text("#an-plan")
+        for expected in [
+            "plan confirmado · 2 acciones",
+            "pm disable-user --user 0",
+            "deshacer: adb shell pm enable",
+            "a mano en tu tele",
+        ]:
+            self.assertIn(expected, plan.lower())
+        self.assertNotIn("private_dns_specifier", plan.lower())
+        self.assertEqual(errors, [])
 
     def test_12_layout_no_overflow(self):
         page, _ = self.new_page()

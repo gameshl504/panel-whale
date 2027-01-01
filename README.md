@@ -12,6 +12,7 @@ Se publica como un único `index.html` estático, sin cuentas y sin estadística
 | Pantalla | Contenido |
 | --- | --- |
 | **Inicio** | Veredicto en vivo: lee la API de dispositivo de Whale (`DeviceInfo`, de `cache.zeasn.tv`) y el User-Agent y dice si el televisor es Whale OS sobre Android (hay ADB y DNS privado), la variante Linux (el DNS va en el router) o si estás en modo demo. |
+| **Analizar** | El botón **Analizar mi TV** lee la tele y dice si es compatible. Después muestra la lista de cambios posibles (con su riesgo) para que marques con OK solo lo que quieras quitar; el botón **Confirmar y ver comandos** solo se activa con tu selección y genera el plan con los comandos exactos y cómo deshacer cada cambio. La app no ejecuta nada por su cuenta. |
 | **Optimizar** | 8 tareas seguras y reversibles que se marcan con OK: borrar apps que no usas, quitar banners y recomendaciones del escritorio, apagar anuncios personalizados, bajar animaciones y procesos en segundo plano, usar cable o 5 GHz, poner AdGuard DNS, quitar apps de promos/telemetría por ADB y reiniciar para comprobar. |
 | **Anuncios** | 6 tareas para la publicidad invasiva: anuncios personalizados, promos del inicio, reconocimiento de contenido (ACR), bloquear anuncios con AdGuard DNS, desactivar paquetes de anuncios o telemetría por ADB y qué **no** se puede quitar sin root. |
 | **DNS AdGuard** | Qué hace AdGuard DNS y tres formas de ponerlo: A) DNS privado en la tele con `dns.adguard.com` (alias actual `dns.adguard-dns.com`); B) por ADB con `settings put global private_dns_mode hostname` y `private_dns_specifier dns.adguard.com`; C) en el router con `94.140.14.14` y `94.140.15.15`. Incluye variantes Family/Sin filtro, DoH y cómo comprobar con `nslookup`. |
@@ -25,8 +26,8 @@ Se publica como un único `index.html` estático, sin cuentas y sin estadística
 | --- | --- |
 | `index.html` | La app completa: HTML, CSS y JavaScript en un solo archivo. Es lo único que hay que subir al portal. |
 | `server.py` | Servidor local para probar antes de publicar (`text/html; charset=UTF-8`). |
-| `test_panel.py` | 12 pruebas en Chrome con Playwright: MIME, veredicto Android/Linux/demo, 4 teclas, OK, Atrás, salida, guía, comandos, tareas, ajustes, desbordes a 960×540, 1280×720 y 1920×1080. |
-| `capturas.py` | Genera capturas de las siete pantallas en `capturas/`. |
+| `test_panel.py` | 14 pruebas en Chrome con Playwright: MIME, veredicto Android/Linux/demo, análisis con confirmación manual, 4 teclas, OK, Atrás, salida, guía, comandos, tareas, ajustes, desbordes a 960×540, 1280×720 y 1920×1080. |
+| `capturas.py` | Genera capturas de las ocho pantallas en `capturas/`. |
 | `capturas/` | Capturas de referencia (TV con Android y modo demo). |
 
 ## Probar en local
@@ -68,6 +69,24 @@ La app ya cumple las partes que dependen del código:
   sigue funcionando en modo demo.
 
 ## Qué es cierto y qué no
+
+### ¿Se puede dañar o corromper la tele?
+
+- **Con lo que hace la app, no**: la app solo lee la API de dispositivo y el
+  User-Agent; no escribe nada en la tele ni ejecuta comandos. Los comandos que
+  muestra los pegas tú en el PC con ADB, después de confirmar.
+- **Los cambios de la lista son reversibles**: el DNS privado se apaga con
+  `settings put global private_dns_mode off`; las animaciones vuelven a 1.0; los
+  paquetes desactivados con `pm disable-user` **no se borran** y vuelven con
+  `pm enable`. No se toca el arranque, el sistema ni el recovery.
+- **Qué evitar**: no desactives paquetes del launcher, del sistema ni del
+  actualizador; no uses `pm uninstall` en apps del sistema; no cambies el DNS a
+  un servidor que no conozcas; desactiva la Depuración por red cuando termines.
+- **Si algo sale mal**: con `pm enable <paquete>` vuelve el paquete; si el
+  televisor no arranca (solo pasaría tocando el sistema, algo que la app no
+  propone), un restablecimiento de fábrica recupera el firmware firmado.
+- **Lo que sigue sin ser posible**: reemplazar Whale OS por Android (Secure
+  Boot y AVB rechazan firmware sin firmar y no hay ROM pública).
 
 - Whale OS no tiene un modo desarrollador público ni una forma de flashear otra
   ROM. **No existe** una app que sustituya Whale OS por Android.
