@@ -132,6 +132,34 @@ Lo que depende del código ya está puesto:
 - El único recurso externo es la API de dispositivo de Whale; si falla, la app
   sigue en modo demo.
 
+## 📡 Poner AdGuard DNS en el router
+
+Es lo único que sirve en tu Sankey con Whale OS Linux, y cubre la tele y toda
+la casa. Lo que hice y lo que aprendí en tu router (un ONT tipo `RTK_GW` con
+página `Boa`):
+
+1. Entra en `http://192.168.1.1` con el usuario y la contraseña del router.
+2. Busca la sección de DNS. En tu router las opciones eran `HGWproxy`,
+   `static` y `fromISP`: elegí `static` y puse de primario `94.140.14.14` y de
+   secundario `94.140.15.15` (y de IPv6 `2a10:50c0::ad1:ff` y
+   `2a10:50c0::ad2:ff`). Apliqué y reinicié el router.
+3. En estos routers el DNS del DHCP se comprueba en el registro del PC después
+   de renovar la concesión (`ipconfig /renew "Wi-Fi"`): `DhcpNameServer` pasó a
+   ser `94.140.14.14 94.140.15.15`. Por eso consultar directamente al router
+   (`nslookup googleads.g.doubleclick.net 192.168.1.1`) sigue devolviendo la IP
+   real de Google: el router resuelve con el DNS de la operadora, pero a los
+   aparatos les reparte AdGuard.
+4. En la tele hay que hacer que renueve: **Ajustes → Red → Wi-Fi → desconectar
+   y volver a conectar**, o apagarla y encenderla. Si no, sigue con la concesión
+   antigua.
+5. En el PC, si el DNS está puesto a mano (el tuyo usa 8.8.8.8 y Cloudflare
+   IPv6), no se beneficia del router y `nslookup` sin servidor no vale como
+   prueba; por eso las pruebas se hacen contra `94.140.14.14` o mirando lo que
+   reparte el DHCP.
+
+Si algún día hay que dar marcha atrás, se vuelve a poner `HGWproxy` (o el modo
+que traía) en esa misma página y se aplica.
+
 ## 🧪 Lo que comprobé de verdad
 
 Esto es lo que salió en las últimas pasadas, con números:
@@ -139,7 +167,7 @@ Esto es lo que salió en las últimas pasadas, con números:
 | Comprobación | Resultado |
 | --- | --- |
 | Cabeceras del servidor | `200`, `text/html; charset=UTF-8`, `X-Content-Type-Options: nosniff` |
-| Peso | 101 088 bytes de HTML UTF-8 válido (98,7 KB) |
+| Peso | 101 853 bytes de HTML UTF-8 válido (99,5 KB) |
 | Carga como tele | 1,1 s en la última pasada (el portal pide menos de 12 s) |
 | Carga como PC | 0,9 s, veredicto «MODO DEMO» |
 | Peticiones externas | ninguna cuando la API de dispositivo ya está; en el PC solo se intenta `cache.zeasn.tv` |
@@ -147,8 +175,9 @@ Esto es lo que salió en las últimas pasadas, con números:
 | Analizar en el PC | avisa de que no es una TV Whale y deja explorar la lista |
 | Consola | 0 errores de JavaScript |
 | DNS de AdGuard | `dns.adguard.com` y `dns.adguard-dns.com` dan 94.140.14.14 y 94.140.15.15 |
-| Bloqueo de anuncios | `googleads.g.doubleclick.net` → 0.0.0.0 con los dos DNS |
+| Bloqueo de anuncios | `googleads.g.doubleclick.net` → 0.0.0.0 con los dos DNS; también un subdominio inventado, que sin AdGuard da «no existe» |
 | Dominio normal | `example.com` → 104.20.23.154 y 172.66.147.243 |
+| Router del usuario | con `static` y los dos DNS de AdGuard, el DHCP pasa a repartir `94.140.14.14` y `94.140.15.15` (comprobado en la concesión del PC tras `ipconfig /renew`) |
 | `pruebas_campo.py` | 17 OK, 0 fallos, 0 saltadas |
 | `test_panel.py` | 14 de 14 en Chrome (incluida la variante Linux sin desbordes) |
 | Tu Sankey CLED 32SDL7 | la app da «VARIANTE LINUX»: Whale OS sin Android dentro |
